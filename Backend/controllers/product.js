@@ -89,7 +89,8 @@ router.get(
         message: "Products are fetched successfully",
       });
     } catch (error) {
-      return next(new ErrorHandler("Someting went wrong", 500));
+      // A blanket message here hid the real cause of every failure.
+      return next(new ErrorHandler(error.message, 500));
     }
   }),
 );

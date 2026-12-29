@@ -71,7 +71,8 @@ router.get(
         events,
       });
     } catch (error) {
-      return next(new ErrorHandler("Failed to Fetched All Events", 500));
+      // A blanket message here hid the real cause of every failure.
+      return next(new ErrorHandler(error.message, 500));
     }
   }),
 );
