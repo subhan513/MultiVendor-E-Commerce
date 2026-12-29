@@ -1,6 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { AiOutlineDelete, AiOutlineEye } from "react-icons/ai";
+import {
+  AiOutlineCheckCircle,
+  AiOutlineCloseCircle,
+  AiOutlineDelete,
+  AiOutlineEye,
+} from "react-icons/ai";
 import { BsShop } from "react-icons/bs";
 import axios from "axios";
 import { toast } from "react-toastify";
@@ -15,12 +20,16 @@ import {
   IconAction,
 } from "../../../components/Shop/dashboardUi";
 import { formatCurrency, formatDate } from "../../../components/Shop/dashboardFormat";
+import { verificationState } from "../../../static/refurbished";
 
 const AllSellers = () => {
   const dispatch = useDispatch();
   const { sellers, isLoading } = useSelector((state) => state.seller);
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  // Id of the shop whose verification call is in flight, so only that row's
+  // buttons show a busy state rather than the whole table locking up.
+  const [verifyingId, setVerifyingId] = useState(null);
 
   useEffect(() => {
     dispatch(getAllSellers());
@@ -46,6 +55,32 @@ const AllSellers = () => {
     }
   };
 
+  // Granting or withdrawing the Verified Seller badge. This is the
+  // platform's half of the trust bargain: a grade only means something if the
+  // seller behind it has been reviewed by a person.
+  const setVerification = async (id, verificationStatus, shopName) => {
+    if (verifyingId) return;
+    setVerifyingId(id);
+    try {
+      const { data } = await axios.put(
+        `${server}/shop/verify-seller/${id}`,
+        { verificationStatus },
+        { withCredentials: true },
+      );
+      toast.success(
+        data?.message ||
+          `${shopName || "Seller"} marked as ${verificationStatus}.`,
+      );
+      dispatch(getAllSellers());
+    } catch (error) {
+      toast.error(
+        getApiErrorMessage(error, "Could not update that seller's status."),
+      );
+    } finally {
+      setVerifyingId(null);
+    }
+  };
+
   const columns = [
     {
       field: "name",
@@ -64,6 +99,24 @@ const AllSellers = () => {
         </div>
       ),
     },
+    {
+      field: "verificationStatus",
+      headerName: "Refurbisher status",
+      minWidth: 170,
+      flex: 0.8,
+      renderCell: (params) => {
+        const state = verificationState(params.value);
+        return (
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${state.badgeClass}`}
+            title={state.description}
+          >
+            <span className={`h-1.5 w-1.5 rounded-full ${state.dotClass}`} />
+            {state.short}
+          </span>
+        );
+      },
+    },
     { field: "address", headerName: "Address", minWidth: 180, flex: 1 },
     {
       field: "balance",
@@ -77,8 +130,8 @@ const AllSellers = () => {
     {
       field: "actions",
       headerName: "Actions",
-      minWidth: 120,
-      flex: 0.5,
+      minWidth: 180,
+      flex: 0.7,
       sortable: false,
       filterable: false,
       renderCell: (params) => (
@@ -89,6 +142,30 @@ const AllSellers = () => {
           >
             <AiOutlineEye size={18} />
           </IconAction>
+          {params.row.verificationStatus !== "verified" && (
+            <IconAction
+              label={`Verify ${params.row.name || "shop"} as a refurbisher`}
+              tone="success"
+              disabled={verifyingId === params.id}
+              onClick={() =>
+                setVerification(params.id, "verified", params.row.name)
+              }
+            >
+              <AiOutlineCheckCircle size={18} />
+            </IconAction>
+          )}
+          {params.row.verificationStatus !== "rejected" && (
+            <IconAction
+              label={`Withdraw verification from ${params.row.name || "shop"}`}
+              tone="danger"
+              disabled={verifyingId === params.id}
+              onClick={() =>
+                setVerification(params.id, "rejected", params.row.name)
+              }
+            >
+              <AiOutlineCloseCircle size={18} />
+            </IconAction>
+          )}
           <IconAction
             label={`Delete ${params.row.name || "shop"}`}
             tone="danger"
@@ -112,19 +189,24 @@ const AllSellers = () => {
       address: item?.address || "—",
       balance: formatCurrency(item?.availableBalance),
       joinedAt: formatDate(item?.createdAt),
+      verificationStatus: item?.verificationStatus || "pending",
     }))
     .filter((row) => row.id);
+
+  const verifiedCount = rows.filter(
+    (row) => row.verificationStatus === "verified",
+  ).length;
 
   return (
     <>
       <DataTable
         title="All sellers"
-        subtitle={`${rows.length} shop${rows.length === 1 ? "" : "s"} on the platform`}
+        subtitle={`${rows.length} shop${rows.length === 1 ? "" : "s"} on the platform · ${verifiedCount} verified`}
         ariaLabel="Platform sellers"
         rows={rows}
         columns={columns}
         loading={isLoading && rows.length === 0}
-        minWidth={900}
+        minWidth={1120}
         emptyState={
           <EmptyState
             icon={<BsShop size={26} />}

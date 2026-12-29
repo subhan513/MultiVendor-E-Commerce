@@ -54,6 +54,37 @@ const eventSchema  = new mongoose.Schema({
     type : String,
     required : [true,"Please Enter Product Shop Id"]
   },
+
+  /* An event is a timed offer on a real device, so it carries the same
+   * condition disclosure a product listing does. Without these the grade the
+   * seller picks in the form is silently dropped by Mongoose. */
+  /* Sellers on this marketplace carry mixed inventory: a refurbisher's
+   * graded handset sits beside another shop's brand-new stock. Grading is
+   * what a *pre-owned* listing needs, so it is required for `refurbished`
+   * and meaningless for `new`. Defaults to `new`, which is what listings
+   * created before grading existed actually were. */
+  listingType : {
+    type : String,
+    enum : {
+      values : ["refurbished", "new"],
+      message : "{VALUE} is not a valid listing type",
+    },
+    default : "new",
+  },
+  condition : {
+    type : String,
+    enum : {
+      values : ["like-new", "excellent", "good", "fair", "for-parts"],
+      message : "{VALUE} is not a recognised condition grade",
+    },
+  },
+  warrantyMonths : {
+    type : Number,
+    min : [0, "Warranty cannot be negative"],
+    max : [60, "Warranty cannot exceed 60 months"],
+    default : 0,
+  },
+
   shop : {
     type : Object,
     required : [true,"Please Enter Product Shop Details"]

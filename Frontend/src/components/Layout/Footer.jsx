@@ -39,7 +39,7 @@ const Footer = () => {
       return;
     }
     setEmail("");
-    toast.success("You're subscribed — look out for our next drop.");
+    toast.success("You're subscribed — we'll email you when new stock lands.");
   };
 
   return (
@@ -48,10 +48,11 @@ const Footer = () => {
         <div className="mx-auto flex w-11/12 max-w-[1440px] flex-col gap-6 py-10 md:flex-row md:items-center md:justify-between">
           <div className="md:max-w-md">
             <h2 className="font-display text-2xl font-semibold leading-snug text-white lg:text-3xl">
-              Get new drops, events and offers first
+              New stock and price drops, before they sell out
             </h2>
             <p className="mt-2 text-sm text-white/70">
-              One email a week. Unsubscribe whenever you like.
+              Refurbished stock arrives one unit at a time. One email a week,
+              and you can unsubscribe whenever you like.
             </p>
           </div>
 
@@ -91,13 +92,14 @@ const Footer = () => {
               aria-hidden="true"
               className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-accent-500 text-base font-bold text-white"
             >
-              M
+              R
             </span>
-            MultiVendor
+            Shopo
           </Link>
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-400">
-            A marketplace where independent sellers reach millions of shoppers —
-            with buyer protection on every order.
+            A marketplace for refurbished consumer electronics. Every device is
+            graded against one published scale, sold by a refurbisher we have
+            approved, and backed by the warranty term stated on the listing.
           </p>
           <ul className="mt-5 flex items-center gap-2">
             {SOCIALS.map((social) => {
@@ -126,7 +128,7 @@ const Footer = () => {
 
       <div className="border-t border-white/10">
         <div className="mx-auto flex w-11/12 max-w-[1440px] flex-col items-center gap-4 py-6 text-sm text-ink-400 sm:flex-row sm:justify-between">
-          <span>© {new Date().getFullYear()} MultiVendor. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} Shopo. All rights reserved.</span>
           <ul className="flex items-center gap-2" aria-label="Accepted payment methods">
             {PAYMENT_MARKS.map((mark) => (
               <li

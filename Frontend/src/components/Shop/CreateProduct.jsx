@@ -4,8 +4,17 @@ import { useNavigate } from "react-router-dom";
 import { AiOutlinePlusCircle } from "react-icons/ai";
 import { toast } from "react-toastify";
 import { categoriesData } from "../../static/data";
+import {
+  CONDITION_GRADES,
+  LISTING_TYPE_OPTIONS,
+  WARRANTY_OPTIONS,
+  conditionGrade,
+  expectsBatteryHealth,
+  listingTypeMeta,
+  requiresGrading,
+} from "../../static/refurbished";
 import { createProduct } from "../../redux/actions/product";
-import { Button, Card, Input, Select, Textarea } from "../ui";
+import { Button, Card, Input, Select, Textarea, cx } from "../ui";
 import { ImageDropzone } from "./ImagePicker";
 import { useImagePicker } from "./useImagePicker";
 
@@ -20,6 +29,15 @@ const FormSection = ({ title, description, children }) => (
     <div className="space-y-4">{children}</div>
   </Card>
 );
+
+/** Matches the backend's `conditionNotes` cap, so the UI never oversubmits. */
+const NOTES_LIMIT = 600;
+
+/**
+ * Grades that only mean something alongside a written disclosure: "fair"
+ * promises the specific wear is named, "for-parts" promises the fault is.
+ */
+const GRADES_NEEDING_NOTES = ["fair", "for-parts"];
 
 const CreateProduct = () => {
   const dispatch = useDispatch();
@@ -40,11 +58,18 @@ const CreateProduct = () => {
   const [values, setValues] = useState({
     name: "",
     description: "",
+    listingType: "refurbished",
     category: "",
     tags: "",
     originalPrice: "",
     discountPrice: "",
     stock: "",
+    condition: "",
+    conditionNotes: "",
+    warrantyMonths: "0",
+    batteryHealth: "",
+    serialNumber: "",
+    includedAccessories: "",
   });
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -53,6 +78,35 @@ const CreateProduct = () => {
     () => (Array.isArray(categoriesData) ? categoriesData : []),
     [],
   );
+
+
+  // Two departments share this form, so the 18 categories are offered as
+  // groups rather than one flat list. The group names and their order come
+  // from the data, not from a list repeated here.
+  const categoryGroups = useMemo(() => {
+    const groups = [];
+    categories.forEach((item) => {
+      const name = String(item?.group ?? "").trim() || "Other";
+      let bucket = groups.find((group) => group.name === name);
+      if (!bucket) {
+        bucket = { name, items: [] };
+        groups.push(bucket);
+      }
+      bucket.items.push(item);
+    });
+    return groups;
+  }, [categories]);
+
+  const selectedGrade = conditionGrade(values.condition);
+  // Sellers here carry mixed stock. Only a pre-owned listing has wear to
+  // grade, so the whole condition block is gated on this one answer.
+  const listingMeta = listingTypeMeta(values.listingType);
+  const graded = requiresGrading(values.listingType);
+  // Only battery-powered departments are asked for a health reading; a desktop
+  // or a lens has nothing to report.
+  const showBatteryHealth = graded && expectsBatteryHealth(values.category);
+  const notesRequired =
+    graded && GRADES_NEEDING_NOTES.includes(values.condition);
 
   // A previous create leaves `success` true in the store, which used to make
   // this screen redirect the moment it mounted. Clear it on entry.
@@ -63,6 +117,22 @@ const CreateProduct = () => {
   const setField = (key, value) => {
     setValues((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) => ({ ...prev, [key]: undefined }));
+  };
+
+  // Switching the listing type hides or reveals the grading fields. Any error
+  // still sitting on a field the seller can no longer see is an error they
+  // cannot clear, so drop those alongside the switch. The typed values stay
+  // put: a seller who flips to new and back should find their grade intact,
+  // and handleSubmit is what decides which of them are actually sent.
+  const setListingType = (nextType) => {
+    setValues((prev) => ({ ...prev, listingType: nextType }));
+    setErrors((prev) => ({
+      ...prev,
+      listingType: undefined,
+      condition: undefined,
+      conditionNotes: undefined,
+      batteryHealth: undefined,
+    }));
   };
 
   const validate = () => {
@@ -99,6 +169,32 @@ const CreateProduct = () => {
       next.stock = "Stock must be a whole number.";
     }
 
+    // Every grading rule is skipped for brand-new stock: those fields are not
+    // rendered, and a seller must never be blocked by a field they cannot see.
+    if (graded) {
+      if (!values.condition) {
+        next.condition = "Select the condition grade for this device.";
+      }
+
+      if (values.conditionNotes.length > NOTES_LIMIT) {
+        next.conditionNotes = `Keep the notes to ${NOTES_LIMIT} characters or fewer.`;
+      } else if (notesRequired && !values.conditionNotes.trim()) {
+        next.conditionNotes =
+          values.condition === "for-parts"
+            ? "A for-parts listing must state the specific fault in the notes."
+            : "A fair grade must describe the specific wear in the notes.";
+      }
+
+      // A stale reading left over from a battery category must not block a
+      // submit once the seller moves the listing to, say, Desktops & Monitors.
+      if (showBatteryHealth && values.batteryHealth !== "") {
+        const health = Number(values.batteryHealth);
+        if (!Number.isFinite(health) || health < 0 || health > 100) {
+          next.batteryHealth = "Battery health must be between 0 and 100.";
+        }
+      }
+    }
+
     if (images.length === 0) {
       setImageError("Add at least one product image.");
     }
@@ -129,6 +225,22 @@ const CreateProduct = () => {
     newForm.append("discountPrice", values.discountPrice);
     newForm.append("stock", values.stock);
     newForm.append("shopId", seller._id);
+    newForm.append("listingType", values.listingType);
+    // Grading fields belong to a refurbished listing only. The backend drops
+    // them from a new listing anyway; not sending them keeps a value the
+    // seller typed before switching from being published behind their back.
+    if (graded) {
+      newForm.append("condition", values.condition);
+      newForm.append("conditionNotes", values.conditionNotes.trim());
+      if (showBatteryHealth && values.batteryHealth !== "") {
+        newForm.append("batteryHealth", values.batteryHealth.trim());
+      }
+    }
+    // New stock can still carry a warranty, and a serial is worth recording
+    // either way, so these two are sent for both listing types.
+    newForm.append("warrantyMonths", values.warrantyMonths);
+    newForm.append("serialNumber", values.serialNumber.trim());
+    newForm.append("includedAccessories", values.includedAccessories.trim());
 
     setSubmitting(true);
     try {
@@ -160,6 +272,56 @@ const CreateProduct = () => {
   return (
     <form onSubmit={handleSubmit} className="space-y-5 max-w-3xl" noValidate>
       <FormSection
+        title="Listing type"
+        description="This is the first thing to get right: it decides what the rest of the form asks you for. Refurbished stock is graded against the published condition scale; brand-new stock has no wear to disclose."
+      >
+        <fieldset>
+          <legend className="block text-sm font-medium text-ink-700 mb-1.5">
+            What kind of stock is this?
+            <span className="text-accent-600 ml-0.5">*</span>
+          </legend>
+          {/* Real radio inputs, so arrow keys move between the options and
+              screen readers announce the group and the current choice. */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {LISTING_TYPE_OPTIONS.map((option) => {
+              const active = values.listingType === option.value;
+              const meta = listingTypeMeta(option.value);
+              return (
+                <label
+                  key={option.value}
+                  className={cx(
+                    "flex items-center gap-3 px-3.5 py-3 rounded-xl border",
+                    "cursor-pointer transition",
+                    "focus-within:ring-4 focus-within:ring-brand-500/15",
+                    active
+                      ? "border-brand-500 bg-brand-50/70"
+                      : "border-ink-200 bg-white hover:border-ink-300",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="listingType"
+                    value={option.value}
+                    checked={active}
+                    onChange={() => setListingType(option.value)}
+                    className="h-4 w-4 cursor-pointer accent-brand-600 focus:outline-none"
+                  />
+                  <span className="flex items-center gap-2 text-sm font-semibold text-ink-900">
+                    <span
+                      className={cx("h-2 w-2 rounded-full", meta.dotClass)}
+                      aria-hidden="true"
+                    />
+                    {option.label}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-xs text-ink-500">{listingMeta.description}</p>
+        </fieldset>
+      </FormSection>
+
+      <FormSection
         title="Basics"
         description="What you are selling and how shoppers find it."
       >
@@ -189,10 +351,14 @@ const CreateProduct = () => {
             onChange={(event) => setField("category", event.target.value)}
           >
             <option value="">Choose a category</option>
-            {categories.map((item) => (
-              <option key={item?.id ?? item?.title} value={item?.title}>
-                {item?.title}
-              </option>
+            {categoryGroups.map((group) => (
+              <optgroup key={group.name} label={group.name}>
+                {group.items.map((item) => (
+                  <option key={item?.id ?? item?.title} value={item?.title}>
+                    {item?.title}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </Select>
           <Input
@@ -203,6 +369,113 @@ const CreateProduct = () => {
             onChange={(event) => setField("tags", event.target.value)}
           />
         </div>
+      </FormSection>
+
+      {/* Only what describes wear sits behind this gate. Warranty, serial and
+          accessories moved out: brand-new stock is, if anything, more likely
+          to carry a warranty, and hiding the field while still posting a
+          default of "0" would commit the seller to something they never
+          chose. */}
+      {graded && (
+      <FormSection
+        title="Condition report"
+        description="Buyers cannot pick this device up and inspect it, so the grade you choose is the promise they are paying for. Grade against the published scale — a listing that arrives below its grade is a refund."
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <Select
+              label="Condition grade"
+              required
+              value={values.condition}
+              error={errors.condition}
+              onChange={(event) => setField("condition", event.target.value)}
+            >
+              <option value="">Choose a condition grade</option>
+              {CONDITION_GRADES.map((grade) => (
+                <option key={grade.value} value={grade.value}>
+                  {`${grade.label} (${grade.short})`}
+                </option>
+              ))}
+            </Select>
+            {/* The published definition, so the seller sees exactly what the
+                grade commits them to before they publish. */}
+            {selectedGrade?.description && (
+              <p className="mt-1.5 text-xs text-ink-500">
+                {selectedGrade.description}
+              </p>
+            )}
+          </div>
+          {showBatteryHealth && (
+            <Input
+              label="Battery health (%)"
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              value={values.batteryHealth}
+              error={errors.batteryHealth}
+              hint="As reported by the device's own battery diagnostics. Leave blank if you cannot read it."
+              placeholder="e.g. 89"
+              onChange={(event) => setField("batteryHealth", event.target.value)}
+            />
+          )}
+        </div>
+
+        <div>
+          <Textarea
+            label="Condition notes"
+            required={notesRequired}
+            rows={4}
+            maxLength={NOTES_LIMIT}
+            value={values.conditionNotes}
+            error={errors.conditionNotes}
+            hint="Where the marks are, what has been replaced, anything a buyer would want to know."
+            placeholder="e.g. Light scuff on the bottom-left corner of the lid. Screen and hinges unmarked. Battery replaced in March."
+            onChange={(event) => setField("conditionNotes", event.target.value)}
+          />
+          <p className="mt-1.5 text-xs text-ink-400 text-right">
+            {values.conditionNotes.length}/{NOTES_LIMIT}
+          </p>
+        </div>
+      </FormSection>
+      )}
+
+      <FormSection
+        title="Warranty & traceability"
+        description="These apply to refurbished and brand-new stock alike, so they are asked for either way."
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Select
+            label="Warranty you offer"
+            value={values.warrantyMonths}
+            error={errors.warrantyMonths}
+            onChange={(event) => setField("warrantyMonths", event.target.value)}
+          >
+            {WARRANTY_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+          <Input
+            label="Serial / IMEI"
+            value={values.serialNumber}
+            error={errors.serialNumber}
+            hint="Recorded for traceability — buyers only ever see the last 4 characters."
+            placeholder="e.g. C02XK1YZPQ3R"
+            onChange={(event) => setField("serialNumber", event.target.value)}
+          />
+        </div>
+        <Input
+          label="Included accessories"
+          value={values.includedAccessories}
+          error={errors.includedAccessories}
+          hint="Comma separated, e.g. charger, cable, original box"
+          placeholder="charger, cable, original box"
+          onChange={(event) =>
+            setField("includedAccessories", event.target.value)
+          }
+        />
       </FormSection>
 
       <FormSection

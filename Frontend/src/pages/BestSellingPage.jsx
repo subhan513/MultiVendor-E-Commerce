@@ -14,6 +14,9 @@ const BestSellingPage = () => {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("best-selling");
+  const [condition, setCondition] = useState("");
+  const [warrantyOnly, setWarrantyOnly] = useState(false);
+  const [listingType, setListingType] = useState("");
 
   const products = useMemo(() => {
     // Only products that have actually sold belong on this page.
@@ -21,10 +24,27 @@ const BestSellingPage = () => {
       (item) => safeSold(item?.sold_out) > 0,
     );
     const source = sellers.length > 0 ? sellers : allProducts;
-    return applyProductFilters(source, { search, category, sort });
-  }, [allProducts, search, category, sort]);
+    return applyProductFilters(source, {
+      search,
+      category,
+      sort,
+      condition,
+      warrantyOnly,
+      listingType,
+    });
+  }, [
+    allProducts,
+    search,
+    category,
+    sort,
+    condition,
+    warrantyOnly,
+    listingType,
+  ]);
 
-  const hasFilters = Boolean(search.trim() || category);
+  const hasFilters = Boolean(
+    search.trim() || category || condition || warrantyOnly || listingType,
+  );
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -47,6 +67,12 @@ const BestSellingPage = () => {
           onCategoryChange={setCategory}
           sort={sort}
           onSortChange={setSort}
+          condition={condition}
+          onConditionChange={setCondition}
+          warrantyOnly={warrantyOnly}
+          onWarrantyOnlyChange={setWarrantyOnly}
+          listingType={listingType}
+          onListingTypeChange={setListingType}
           resultCount={products.length}
         />
 
@@ -66,6 +92,9 @@ const BestSellingPage = () => {
                 onClick={() => {
                   setSearch("");
                   setCategory("");
+                  setCondition("");
+                  setWarrantyOnly(false);
+                  setListingType("");
                   setSort("best-selling");
                 }}
               >
