@@ -2,11 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
   AiFillHeart,
-  AiOutlineBarcode,
   AiOutlineHeart,
-  AiOutlineInbox,
   AiOutlineMessage,
-  AiOutlineSafetyCertificate,
   AiOutlineShoppingCart,
 } from "react-icons/ai";
 import { HiOutlineMinus, HiPlus } from "react-icons/hi";
@@ -21,16 +18,7 @@ import { getAllProductsShop } from "../../redux/actions/product";
 import { addtoWishlist, removeFromWishlist } from "../../redux/actions/wishlist";
 import { addToCart } from "../../redux/actions/cart";
 import { getApiErrorMessage } from "../../utils/apiError";
-import { Badge, Button, EmptyState, cx } from "../ui/index.jsx";
-import {
-  CONDITION_GRADES,
-  batteryHealthPercent,
-  conditionGrade,
-  listingTypeMeta,
-  maskedSerial,
-  requiresGrading,
-  warrantyLabel,
-} from "../../static/refurbished";
+import { Badge, Button, EmptyState } from "../ui/index.jsx";
 import {
   averageReviewRating,
   discountPercent,
@@ -92,8 +80,6 @@ const ProductDetails = ({ data }) => {
   const stock = safeStock(data.stock);
   const saving = discountPercent(data.originalPrice, data.discountPrice);
   const maxQty = stock > 0 ? stock : 1;
-  // `null` for every listing created before condition grading existed.
-  const grade = conditionGrade(data.condition);
 
   const decrementCount = () => setcount((current) => Math.max(1, current - 1));
   const incrementCount = () =>
@@ -220,22 +206,6 @@ const ProductDetails = ({ data }) => {
         {/* Buy box */}
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            {grade && (
-              <span
-                className={cx(
-                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset",
-                  grade.badgeClass,
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={cx("h-1.5 w-1.5 rounded-full", grade.dotClass)}
-                />
-                <span className="sr-only">Condition: </span>
-                {grade.label}
-                <span className="font-bold opacity-60">{grade.short}</span>
-              </span>
-            )}
             {stock > 0 ? (
               <Badge tone="success">In stock · {stock} left</Badge>
             ) : (
@@ -367,8 +337,6 @@ const ProductDetails = ({ data }) => {
         </div>
       </div>
 
-      <ConditionReport data={data} />
-
       <ProductDetailsInfo
         data={data}
         products={products}
@@ -376,274 +344,6 @@ const ProductDetails = ({ data }) => {
         totalReviewsLength={shopStats.totalReviews}
       />
     </div>
-  );
-};
-
-/* ------------------------------------------------------ condition report */
-
-/**
- * Battery bar colour. Health, not grade, drives this: a Like New body with a
- * worn cell is exactly the case a buyer needs to see, so the bar must not
- * inherit the cosmetic grade's colour.
- */
-const batteryBarClass = (percent) => {
-  if (percent >= 90) return "bg-emerald-500";
-  if (percent >= 80) return "bg-teal-500";
-  if (percent >= 70) return "bg-amber-500";
-  return "bg-rose-500";
-};
-
-const trimmed = (value) =>
-  typeof value === "string" && value.trim() ? value.trim() : "";
-
-/**
- * The buyer-facing disclosure for a refurbished listing.
- *
- * Rendered for every product, graded or not: silently hiding the section on an
- * ungraded listing would read as "nothing to disclose", when the honest signal
- * is that the seller committed to no grade at all.
- */
-const ConditionReport = ({ data }) => {
-  // Listings default to `new` server-side, so an absent value means new.
-  const listingType = data?.listingType || "new";
-  const isRefurbished = requiresGrading(listingType);
-  const listing = listingTypeMeta(listingType);
-  const grade = conditionGrade(data?.condition);
-  const battery = batteryHealthPercent(data?.batteryHealth);
-  const serial = maskedSerial(data?.serialNumber);
-  const notes = trimmed(data?.conditionNotes);
-  const accessories = trimmed(data?.includedAccessories);
-
-  const warrantyMonths = Number(data?.warrantyMonths);
-  const hasWarranty = Number.isFinite(warrantyMonths) && warrantyMonths > 0;
-
-  return (
-    <section
-      id="condition-report"
-      aria-labelledby="condition-report-heading"
-      className="mt-10 rounded-2xl border border-ink-200/70 bg-white p-5 shadow-card md:p-7"
-    >
-      <h2
-        id="condition-report-heading"
-        className="font-display text-xl font-semibold tracking-tight text-ink-900"
-      >
-        Condition report
-      </h2>
-      <p className="mt-1 text-sm text-ink-500">
-        {isRefurbished
-          ? "Every refurbished listing is graded against the same published scale, so two listings can be compared on more than price."
-          : "This is brand-new stock, so there is no wear to grade. The seller's warranty and what ships in the box are below."}
-      </p>
-
-      <div className="mt-5 grid gap-6 md:grid-cols-2 md:gap-8">
-        <div className="space-y-5">
-          {grade ? (
-            <div>
-              <span
-                className={cx(
-                  "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold ring-1 ring-inset",
-                  grade.badgeClass,
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={cx("h-2 w-2 rounded-full", grade.dotClass)}
-                />
-                <span className="sr-only">Graded condition: </span>
-                {grade.label}
-                <span className="font-bold opacity-60">{grade.short}</span>
-              </span>
-              <p className="mt-3 text-sm leading-relaxed text-ink-600">
-                {grade.description}
-              </p>
-            </div>
-          ) : (
-            /* A new listing has nothing to grade, so "not graded" would read
-               as a seller omission rather than the plain fact it is. Only a
-               refurbished listing without a grade is genuinely a gap. */
-            <div
-              className={cx(
-                "rounded-xl p-4",
-                isRefurbished
-                  ? "border border-dashed border-ink-300 bg-ink-50"
-                  : "border border-ink-200/70 bg-ink-50/70",
-              )}
-            >
-              <span
-                className={cx(
-                  "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold ring-1 ring-inset",
-                  listing.badgeClass,
-                )}
-              >
-                <span
-                  aria-hidden="true"
-                  className={cx("h-2 w-2 rounded-full", listing.dotClass)}
-                />
-                {isRefurbished ? "Not graded" : listing.label}
-              </span>
-              <p className="mt-2.5 text-sm leading-relaxed text-ink-600">
-                {isRefurbished
-                  ? "This seller has not graded this device against the condition scale, so there is no published definition to compare it with. Message the seller for the device's exact condition before you order."
-                  : listing.description}
-              </p>
-            </div>
-          )}
-
-          <div className="flex items-start gap-3 rounded-xl border border-ink-200/70 bg-ink-50/70 p-3.5">
-            <AiOutlineSafetyCertificate
-              size={20}
-              aria-hidden="true"
-              className={cx(
-                "mt-0.5 shrink-0",
-                hasWarranty ? "text-emerald-600" : "text-ink-400",
-              )}
-            />
-            <div>
-              <p className="text-sm font-semibold text-ink-900">
-                {warrantyLabel(data?.warrantyMonths)}
-              </p>
-              <p className="mt-0.5 text-xs leading-relaxed text-ink-500">
-                {hasWarranty
-                  ? "Committed to by the seller on this listing, running from the delivery date."
-                  : "This device is sold as-is: the seller has committed to no warranty period."}
-              </p>
-            </div>
-          </div>
-
-          {battery !== null && (
-            <div>
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-medium text-ink-700">
-                  Battery health
-                </span>
-                <span className="text-sm font-semibold tabular-nums text-ink-900">
-                  {battery}%
-                </span>
-              </div>
-              <div
-                role="progressbar"
-                aria-label="Battery health"
-                aria-valuenow={battery}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuetext={`${battery} percent of the original capacity`}
-                className="mt-2 h-2 w-full overflow-hidden rounded-full bg-ink-200"
-              >
-                <div
-                  className={cx("h-full rounded-full", batteryBarClass(battery))}
-                  style={{ width: `${battery}%` }}
-                />
-              </div>
-              <p className="mt-1.5 text-xs text-ink-500">
-                Reported by the seller as a share of the original design
-                capacity when the device was listed.
-              </p>
-            </div>
-          )}
-        </div>
-
-        <div className="space-y-5">
-          {notes && (
-            <figure className="m-0">
-              <figcaption className="text-sm font-medium text-ink-700">
-                Seller&apos;s disclosure
-              </figcaption>
-              <blockquote className="mt-2 border-l-2 border-brand-300 bg-brand-50/60 py-2.5 pl-4 pr-3 text-sm italic leading-relaxed text-ink-600">
-                {notes}
-              </blockquote>
-            </figure>
-          )}
-
-          {(accessories || serial) && (
-            <dl className="space-y-3 text-sm">
-              {accessories && (
-                <div className="flex items-start gap-3">
-                  <AiOutlineInbox
-                    size={18}
-                    aria-hidden="true"
-                    className="mt-0.5 shrink-0 text-ink-400"
-                  />
-                  <div className="min-w-0">
-                    <dt className="font-medium text-ink-700">
-                      What&apos;s in the box
-                    </dt>
-                    <dd className="mt-0.5 leading-relaxed text-ink-600">
-                      {accessories}
-                    </dd>
-                  </div>
-                </div>
-              )}
-
-              {serial && (
-                <div className="flex items-start gap-3">
-                  <AiOutlineBarcode
-                    size={18}
-                    aria-hidden="true"
-                    className="mt-0.5 shrink-0 text-ink-400"
-                  />
-                  <div className="min-w-0">
-                    <dt className="font-medium text-ink-500">Serial / IMEI</dt>
-                    <dd className="mt-0.5 font-mono tracking-wider text-ink-500">
-                      {serial}
-                    </dd>
-                  </div>
-                </div>
-              )}
-            </dl>
-          )}
-
-          <p className="rounded-xl bg-brand-50/70 p-3.5 text-xs leading-relaxed text-ink-600">
-            Stores are reviewed and approved by our team before they can list,
-            and the grade above is the standard this order is measured against.
-            If the device arrives in worse condition than stated, you can
-            request a refund from your order page.
-          </p>
-        </div>
-      </div>
-
-      {/* The scale is only meaningful for a graded listing; on new
-          stock it would just be noise. */}
-      {isRefurbished && (
-        <details className="mt-6 rounded-xl border border-ink-200/70 bg-ink-50/60 p-4">
-          <summary className="cursor-pointer list-none text-sm font-semibold text-brand-700 transition hover:text-brand-800">
-            See the full grading scale
-          </summary>
-          <ul className="mt-4 space-y-3">
-            {CONDITION_GRADES.map((item) => (
-              <li
-                key={item.value}
-                className={cx(
-                  "flex flex-col gap-1.5 rounded-lg border border-ink-200/70 bg-white p-3 sm:flex-row sm:gap-3",
-                  item.value === data?.condition && "ring-2 ring-brand-400",
-                )}
-              >
-                <span
-                  className={cx(
-                    "inline-flex h-7 w-9 shrink-0 items-center justify-center rounded-md text-xs font-bold ring-1 ring-inset",
-                    item.badgeClass,
-                  )}
-                >
-                  {item.short}
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-sm font-semibold text-ink-900">
-                    {item.label}
-                    {item.value === data?.condition && (
-                      <span className="ml-2 text-xs font-medium text-brand-700">
-                        (this listing)
-                      </span>
-                    )}
-                  </span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-ink-600">
-                    {item.description}
-                  </span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-    </section>
   );
 };
 

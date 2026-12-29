@@ -2,9 +2,7 @@ import React, { useCallback, useMemo, useState } from "react";
 import {
   AiFillHeart,
   AiOutlineHeart,
-  AiOutlineSafetyCertificate,
   AiOutlineShoppingCart,
-  AiOutlineThunderbolt,
 } from "react-icons/ai";
 import { HiOutlineMinus, HiPlus } from "react-icons/hi";
 import { RxCross1 } from "react-icons/rx";
@@ -18,14 +16,7 @@ import {
   removeFromWishlist,
 } from "../../../redux/actions/wishlist";
 import Ratings from "../../ProductDetails/Ratings.jsx";
-import { Badge, cx } from "../../ui/index.jsx";
-import {
-  batteryHealthPercent,
-  conditionGrade,
-  listingTypeMeta,
-  requiresGrading,
-  warrantyLabel,
-} from "../../../static/refurbished";
+import { Badge } from "../../ui/index.jsx";
 import {
   discountPercent,
   formatPrice,
@@ -64,15 +55,6 @@ const ProductDetailCard = ({ setopen, data }) => {
   const stock = safeStock(data.stock);
   const saving = discountPercent(data.originalPrice, data.discountPrice);
   const maxQty = stock > 0 ? stock : 1;
-
-  // Refurbished disclosure, condensed for the quick view. Every field is
-  // optional on the API shape, so each one guards itself.
-  const grade = conditionGrade(data.condition);
-  const listing = listingTypeMeta(data.listingType);
-  const showNewChip = !requiresGrading(data.listingType || "new");
-  const warrantyMonths = Number(data.warrantyMonths);
-  const hasWarranty = Number.isFinite(warrantyMonths) && warrantyMonths > 0;
-  const battery = batteryHealthPercent(data.batteryHealth);
 
   const decrementCount = () => setCount((current) => Math.max(1, current - 1));
   const incrementCount = () =>
@@ -180,61 +162,6 @@ const ProductDetailCard = ({ setopen, data }) => {
                 {safeRating(data.ratings).toFixed(1)} / 5
               </span>
             </div>
-
-            {/* Compact condition + warranty row. The full condition report
-                lives on the product page; this is the at-a-glance version. */}
-            {(grade || showNewChip || hasWarranty || battery !== null) && (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {showNewChip && (
-                  <span
-                    title={listing.description}
-                    className={cx(
-                      "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset",
-                      listing.badgeClass,
-                    )}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={cx(
-                        "h-1.5 w-1.5 rounded-full",
-                        listing.dotClass,
-                      )}
-                    />
-                    {listing.label}
-                  </span>
-                )}
-
-                {grade && (
-                  <span
-                    title={grade.description}
-                    className={cx(
-                      "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset",
-                      grade.badgeClass,
-                    )}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={cx("h-1.5 w-1.5 rounded-full", grade.dotClass)}
-                    />
-                    <span className="sr-only">Condition: </span>
-                    {grade.label}
-                    <span className="font-bold opacity-60">{grade.short}</span>
-                  </span>
-                )}
-
-                <span className="inline-flex items-center gap-1 rounded-full bg-ink-100 px-2.5 py-1 text-xs font-medium text-ink-600">
-                  <AiOutlineSafetyCertificate size={13} aria-hidden="true" />
-                  {warrantyLabel(data.warrantyMonths)}
-                </span>
-
-                {battery !== null && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-ink-100 px-2.5 py-1 text-xs font-medium text-ink-600">
-                    <AiOutlineThunderbolt size={13} aria-hidden="true" />
-                    Battery {battery}%
-                  </span>
-                )}
-              </div>
-            )}
 
             {data.description && (
               <p className="mt-3 max-h-32 overflow-y-auto text-sm leading-relaxed text-ink-500">
