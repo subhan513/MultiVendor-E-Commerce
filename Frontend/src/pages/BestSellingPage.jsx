@@ -14,6 +14,8 @@ const BestSellingPage = () => {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("best-selling");
+  const [condition, setCondition] = useState("");
+  const [warrantyOnly, setWarrantyOnly] = useState(false);
 
   const products = useMemo(() => {
     // Only products that have actually sold belong on this page.
@@ -21,10 +23,18 @@ const BestSellingPage = () => {
       (item) => safeSold(item?.sold_out) > 0,
     );
     const source = sellers.length > 0 ? sellers : allProducts;
-    return applyProductFilters(source, { search, category, sort });
-  }, [allProducts, search, category, sort]);
+    return applyProductFilters(source, {
+      search,
+      category,
+      sort,
+      condition,
+      warrantyOnly,
+    });
+  }, [allProducts, search, category, sort, condition, warrantyOnly]);
 
-  const hasFilters = Boolean(search.trim() || category);
+  const hasFilters = Boolean(
+    search.trim() || category || condition || warrantyOnly,
+  );
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -36,7 +46,8 @@ const BestSellingPage = () => {
             Best selling
           </h1>
           <p className="mt-1 text-sm text-ink-500">
-            What shoppers are buying most across the marketplace right now.
+            The graded devices shoppers are buying most across the marketplace
+            right now.
           </p>
         </header>
 
@@ -47,6 +58,10 @@ const BestSellingPage = () => {
           onCategoryChange={setCategory}
           sort={sort}
           onSortChange={setSort}
+          condition={condition}
+          onConditionChange={setCondition}
+          warrantyOnly={warrantyOnly}
+          onWarrantyOnlyChange={setWarrantyOnly}
           resultCount={products.length}
         />
 
@@ -66,6 +81,8 @@ const BestSellingPage = () => {
                 onClick={() => {
                   setSearch("");
                   setCategory("");
+                  setCondition("");
+                  setWarrantyOnly(false);
                   setSort("best-selling");
                 }}
               >

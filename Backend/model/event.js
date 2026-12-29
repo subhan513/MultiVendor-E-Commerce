@@ -54,6 +54,24 @@ const eventSchema  = new mongoose.Schema({
     type : String,
     required : [true,"Please Enter Product Shop Id"]
   },
+
+  /* An event is a timed offer on a real device, so it carries the same
+   * condition disclosure a product listing does. Without these the grade the
+   * seller picks in the form is silently dropped by Mongoose. */
+  condition : {
+    type : String,
+    enum : {
+      values : ["like-new", "excellent", "good", "fair", "for-parts"],
+      message : "{VALUE} is not a recognised condition grade",
+    },
+  },
+  warrantyMonths : {
+    type : Number,
+    min : [0, "Warranty cannot be negative"],
+    max : [60, "Warranty cannot exceed 60 months"],
+    default : 0,
+  },
+
   shop : {
     type : Object,
     required : [true,"Please Enter Product Shop Details"]

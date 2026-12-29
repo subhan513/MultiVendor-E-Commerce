@@ -4,6 +4,12 @@ import { useNavigate } from "react-router-dom";
 import { AiOutlinePlusCircle } from "react-icons/ai";
 import { toast } from "react-toastify";
 import { categoriesData } from "../../static/data";
+import {
+  CONDITION_GRADES,
+  WARRANTY_OPTIONS,
+  conditionGrade,
+  expectsBatteryHealth,
+} from "../../static/refurbished";
 import { createProduct } from "../../redux/actions/product";
 import { Button, Card, Input, Select, Textarea } from "../ui";
 import { ImageDropzone } from "./ImagePicker";
@@ -20,6 +26,15 @@ const FormSection = ({ title, description, children }) => (
     <div className="space-y-4">{children}</div>
   </Card>
 );
+
+/** Matches the backend's `conditionNotes` cap, so the UI never oversubmits. */
+const NOTES_LIMIT = 600;
+
+/**
+ * Grades that only mean something alongside a written disclosure: "fair"
+ * promises the specific wear is named, "for-parts" promises the fault is.
+ */
+const GRADES_NEEDING_NOTES = ["fair", "for-parts"];
 
 const CreateProduct = () => {
   const dispatch = useDispatch();
@@ -45,6 +60,12 @@ const CreateProduct = () => {
     originalPrice: "",
     discountPrice: "",
     stock: "",
+    condition: "",
+    conditionNotes: "",
+    warrantyMonths: "0",
+    batteryHealth: "",
+    serialNumber: "",
+    includedAccessories: "",
   });
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -53,6 +74,12 @@ const CreateProduct = () => {
     () => (Array.isArray(categoriesData) ? categoriesData : []),
     [],
   );
+
+  const selectedGrade = conditionGrade(values.condition);
+  // Only battery-powered departments are asked for a health reading; a desktop
+  // or a lens has nothing to report.
+  const showBatteryHealth = expectsBatteryHealth(values.category);
+  const notesRequired = GRADES_NEEDING_NOTES.includes(values.condition);
 
   // A previous create leaves `success` true in the store, which used to make
   // this screen redirect the moment it mounted. Clear it on entry.
@@ -99,6 +126,28 @@ const CreateProduct = () => {
       next.stock = "Stock must be a whole number.";
     }
 
+    if (!values.condition) {
+      next.condition = "Select the condition grade for this device.";
+    }
+
+    if (values.conditionNotes.length > NOTES_LIMIT) {
+      next.conditionNotes = `Keep the notes to ${NOTES_LIMIT} characters or fewer.`;
+    } else if (notesRequired && !values.conditionNotes.trim()) {
+      next.conditionNotes =
+        values.condition === "for-parts"
+          ? "A for-parts listing must state the specific fault in the notes."
+          : "A fair grade must describe the specific wear in the notes.";
+    }
+
+    // A stale reading left over from a battery category must not block a
+    // submit once the seller moves the listing to, say, Desktops & Monitors.
+    if (showBatteryHealth && values.batteryHealth !== "") {
+      const health = Number(values.batteryHealth);
+      if (!Number.isFinite(health) || health < 0 || health > 100) {
+        next.batteryHealth = "Battery health must be between 0 and 100.";
+      }
+    }
+
     if (images.length === 0) {
       setImageError("Add at least one product image.");
     }
@@ -129,6 +178,14 @@ const CreateProduct = () => {
     newForm.append("discountPrice", values.discountPrice);
     newForm.append("stock", values.stock);
     newForm.append("shopId", seller._id);
+    newForm.append("condition", values.condition);
+    newForm.append("conditionNotes", values.conditionNotes.trim());
+    newForm.append("warrantyMonths", values.warrantyMonths);
+    if (showBatteryHealth && values.batteryHealth !== "") {
+      newForm.append("batteryHealth", values.batteryHealth.trim());
+    }
+    newForm.append("serialNumber", values.serialNumber.trim());
+    newForm.append("includedAccessories", values.includedAccessories.trim());
 
     setSubmitting(true);
     try {
@@ -201,6 +258,102 @@ const CreateProduct = () => {
             hint="Comma separated keywords, e.g. audio, wireless"
             placeholder="audio, wireless"
             onChange={(event) => setField("tags", event.target.value)}
+          />
+        </div>
+      </FormSection>
+
+      <FormSection
+        title="Condition & warranty"
+        description="Buyers cannot pick this device up and inspect it, so the grade you choose is the promise they are paying for. Grade against the published scale — a listing that arrives below its grade is a refund."
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <Select
+              label="Condition grade"
+              required
+              value={values.condition}
+              error={errors.condition}
+              onChange={(event) => setField("condition", event.target.value)}
+            >
+              <option value="">Choose a condition grade</option>
+              {CONDITION_GRADES.map((grade) => (
+                <option key={grade.value} value={grade.value}>
+                  {`${grade.label} (${grade.short})`}
+                </option>
+              ))}
+            </Select>
+            {/* The published definition, so the seller sees exactly what the
+                grade commits them to before they publish. */}
+            {selectedGrade?.description && (
+              <p className="mt-1.5 text-xs text-ink-500">
+                {selectedGrade.description}
+              </p>
+            )}
+          </div>
+          <Select
+            label="Warranty you offer"
+            value={values.warrantyMonths}
+            error={errors.warrantyMonths}
+            onChange={(event) => setField("warrantyMonths", event.target.value)}
+          >
+            {WARRANTY_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+        </div>
+
+        {showBatteryHealth && (
+          <Input
+            label="Battery health (%)"
+            type="number"
+            min="0"
+            max="100"
+            step="1"
+            value={values.batteryHealth}
+            error={errors.batteryHealth}
+            hint="As reported by the device's own battery diagnostics. Leave blank if you cannot read it."
+            placeholder="e.g. 89"
+            onChange={(event) => setField("batteryHealth", event.target.value)}
+          />
+        )}
+
+        <div>
+          <Textarea
+            label="Condition notes"
+            required={notesRequired}
+            rows={4}
+            maxLength={NOTES_LIMIT}
+            value={values.conditionNotes}
+            error={errors.conditionNotes}
+            hint="Where the marks are, what has been replaced, anything a buyer would want to know."
+            placeholder="e.g. Light scuff on the bottom-left corner of the lid. Screen and hinges unmarked. Battery replaced in March."
+            onChange={(event) => setField("conditionNotes", event.target.value)}
+          />
+          <p className="mt-1.5 text-xs text-ink-400 text-right">
+            {values.conditionNotes.length}/{NOTES_LIMIT}
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Input
+            label="Serial / IMEI"
+            value={values.serialNumber}
+            error={errors.serialNumber}
+            hint="Recorded for traceability — buyers only ever see the last 4 characters."
+            placeholder="e.g. C02XK1YZPQ3R"
+            onChange={(event) => setField("serialNumber", event.target.value)}
+          />
+          <Input
+            label="Included accessories"
+            value={values.includedAccessories}
+            error={errors.includedAccessories}
+            hint="Comma separated, e.g. charger, cable, original box"
+            placeholder="charger, cable, original box"
+            onChange={(event) =>
+              setField("includedAccessories", event.target.value)
+            }
           />
         </div>
       </FormSection>

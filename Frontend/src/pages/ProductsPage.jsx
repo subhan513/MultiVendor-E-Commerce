@@ -12,33 +12,59 @@ import { Button } from "../components/ui/index.jsx";
 const ProductsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryParam = searchParams.get("category") || "";
+  const conditionParam = searchParams.get("condition") || "";
 
   const { allProducts, loading } = useSelector((state) => state.product);
 
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState(categoryParam);
   const [sort, setSort] = useState("featured");
+  const [condition, setCondition] = useState(conditionParam);
+  const [warrantyOnly, setWarrantyOnly] = useState(false);
 
   // Keep local state in step with the URL (header dropdown, back button…).
   useEffect(() => {
     setCategory(categoryParam);
   }, [categoryParam]);
 
+  useEffect(() => {
+    setCondition(conditionParam);
+  }, [conditionParam]);
+
+  // Both live in the URL so a filtered listing can be linked to and shared.
+  const syncParam = (key, value) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setSearchParams(next, { replace: true });
+  };
+
   const handleCategoryChange = (value) => {
     setCategory(value);
-    const next = new URLSearchParams(searchParams);
-    if (value) next.set("category", value);
-    else next.delete("category");
-    setSearchParams(next, { replace: true });
+    syncParam("category", value);
+  };
+
+  const handleConditionChange = (value) => {
+    setCondition(value);
+    syncParam("condition", value);
   };
 
   const total = Array.isArray(allProducts) ? allProducts.length : 0;
   const products = useMemo(
-    () => applyProductFilters(allProducts, { search, category, sort }),
-    [allProducts, search, category, sort],
+    () =>
+      applyProductFilters(allProducts, {
+        search,
+        category,
+        sort,
+        condition,
+        warrantyOnly,
+      }),
+    [allProducts, search, category, sort, condition, warrantyOnly],
   );
 
-  const hasFilters = Boolean(search.trim() || category);
+  const hasFilters = Boolean(
+    search.trim() || category || condition || warrantyOnly,
+  );
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -50,7 +76,8 @@ const ProductsPage = () => {
             {category || "All products"}
           </h1>
           <p className="mt-1 text-sm text-ink-500">
-            Everything listed by our sellers, in one place.
+            Every listing is graded against our published condition scale and
+            sold by a verified refurbisher.
           </p>
         </header>
 
@@ -61,6 +88,10 @@ const ProductsPage = () => {
           onCategoryChange={handleCategoryChange}
           sort={sort}
           onSortChange={setSort}
+          condition={condition}
+          onConditionChange={handleConditionChange}
+          warrantyOnly={warrantyOnly}
+          onWarrantyOnlyChange={setWarrantyOnly}
           resultCount={products.length}
           totalCount={total}
         />
@@ -71,7 +102,7 @@ const ProductsPage = () => {
           emptyTitle={hasFilters ? "No matching products" : "No products yet"}
           emptyDescription={
             hasFilters
-              ? "Try a different search term or clear the category filter."
+              ? "Try a different search term, or relax the condition and warranty filters."
               : "Sellers haven't listed anything yet. Check back shortly."
           }
           emptyAction={
@@ -80,8 +111,11 @@ const ProductsPage = () => {
                 variant="secondary"
                 onClick={() => {
                   setSearch("");
-                  handleCategoryChange("");
                   setSort("featured");
+                  setWarrantyOnly(false);
+                  setCategory("");
+                  setCondition("");
+                  setSearchParams(new URLSearchParams(), { replace: true });
                 }}
               >
                 Clear filters

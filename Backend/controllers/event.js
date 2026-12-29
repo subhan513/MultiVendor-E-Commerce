@@ -33,6 +33,24 @@ router.post(
         );
       }
 
+      // Same rule as a product listing: an ungraded device is the exact
+      // information gap the marketplace exists to close.
+      const CONDITION_GRADES = [
+        "like-new",
+        "excellent",
+        "good",
+        "fair",
+        "for-parts",
+      ];
+      if (!CONDITION_GRADES.includes(req.body.condition)) {
+        return next(
+          new ErrorHandler(
+            "Select the device condition grade before publishing this event",
+            400,
+          ),
+        );
+      }
+
       const results = await uploadMultiple(req.files, "ecommerce_uploads");
       const images = results.map((result) => ({
         public_id: result.public_id,

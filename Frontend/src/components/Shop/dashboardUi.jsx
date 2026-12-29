@@ -267,18 +267,25 @@ export const ConfirmDialog = ({
 /* ---------------------------------------------------------- icon utilities */
 
 /** Small square icon button for table row actions. */
+const ICON_ACTION_TONES = {
+  neutral: "text-ink-500 hover:bg-ink-100 hover:text-ink-800",
+  danger: "text-accent-600 hover:bg-accent-600/10",
+  success: "text-emerald-600 hover:bg-emerald-600/10",
+};
+
 export const IconAction = ({
   label,
   onClick,
   to,
   tone = "neutral",
+  disabled = false,
   children,
 }) => {
   const classes = cx(
     "w-9 h-9 rounded-lg inline-flex items-center justify-center transition",
-    tone === "danger"
-      ? "text-accent-600 hover:bg-accent-600/10"
-      : "text-ink-500 hover:bg-ink-100 hover:text-ink-800",
+    "focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40",
+    ICON_ACTION_TONES[tone] || ICON_ACTION_TONES.neutral,
+    disabled && "opacity-40 cursor-not-allowed pointer-events-none",
   );
 
   if (to) {
@@ -293,6 +300,7 @@ export const IconAction = ({
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
       aria-label={label}
       title={label}
       className={classes}

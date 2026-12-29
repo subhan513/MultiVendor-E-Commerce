@@ -33,6 +33,25 @@ router.post(
         );
       }
 
+      // Condition disclosure is mandatory on a refurbished marketplace: an
+      // ungraded listing is exactly the information gap the platform exists
+      // to close, so it is rejected before anything is uploaded.
+      const CONDITION_GRADES = [
+        "like-new",
+        "excellent",
+        "good",
+        "fair",
+        "for-parts",
+      ];
+      if (!CONDITION_GRADES.includes(req.body.condition)) {
+        return next(
+          new ErrorHandler(
+            "Select the device condition grade before publishing this listing",
+            400,
+          ),
+        );
+      }
+
       const results = await uploadMultiple(req.files, "ecommerce_uploads");
       const images = results.map((result) => ({
         public_id: result.public_id,

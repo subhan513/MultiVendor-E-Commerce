@@ -261,35 +261,43 @@ export const AvatarPicker = ({
  * Shell
  * ================================================================== */
 
+/*
+ * Panel copy.
+ *
+ * Every claim here has to be something the app actually does, and the three
+ * figures are facts about how the marketplace works — not invented traction.
+ * The previous version advertised "10k+ products", "800+ sellers" and a
+ * "4.8/5 buyer rating", none of which were real or derived from anything.
+ */
 const PANELS = {
   buyer: {
-    eyebrow: "Shopo Marketplace",
-    heading: "One account. Hundreds of trusted sellers.",
-    body: "Track every order, keep your wishlist in sync across devices and message sellers before you buy.",
+    eyebrow: "Recircle Marketplace",
+    heading: "Buy used tech without guessing.",
+    body: "Every device is graded against one published scale, carries a warranty term the seller commits to, and can be refund-requested if it arrives below its grade.",
     points: [
-      "Buyer protection on every order",
-      "Live chat with sellers, order tracking built in",
-      "Save addresses and cards for one-tap checkout",
+      "Five published condition grades, the same for every seller",
+      "Battery health and included accessories stated up front",
+      "Message a refurbisher before you buy, track the order after",
     ],
     stats: [
-      ["10k+", "Products"],
-      ["800+", "Sellers"],
-      ["4.8/5", "Buyer rating"],
+      ["5", "Condition grades"],
+      ["9", "Device departments"],
+      ["0", "Ungraded listings"],
     ],
   },
   seller: {
-    eyebrow: "Sell on Shopo",
-    heading: "Launch your storefront in minutes.",
-    body: "List products, run events and coupons, and get paid — with a dashboard that shows exactly how your shop is doing.",
+    eyebrow: "Sell on Recircle",
+    heading: "Grade it honestly. Get paid for it.",
+    body: "List graded devices, run timed offers and coupons, and withdraw your earnings — with a dashboard that shows exactly how your shop is doing.",
     points: [
+      "Publish against a grading scale buyers already understand",
       "Products, events and coupons in one dashboard",
-      "Live order and refund tracking",
-      "Withdraw earnings straight to your account",
+      "Live order and refund tracking, withdrawals to your account",
     ],
     stats: [
       ["0%", "Setup fee"],
-      ["24h", "Avg. approval"],
-      ["Daily", "Payouts"],
+      ["5", "Grades to publish against"],
+      ["1", "Review before you are verified"],
     ],
   },
 };
@@ -324,7 +332,7 @@ export const AuthShell = ({
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
             <FiShoppingBag aria-hidden="true" />
           </span>
-          Shopo
+          Recircle
         </Link>
 
         <div className="relative z-10 max-w-md">
@@ -378,7 +386,7 @@ export const AuthShell = ({
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white">
                 <FiShoppingBag aria-hidden="true" />
               </span>
-              Shopo
+              Recircle
             </Link>
             <Link
               to="/"
@@ -521,7 +529,7 @@ const Login = () => {
       subtitle="Welcome back — pick up right where you left off."
       footer={
         <>
-          New to Shopo?{" "}
+          New to Recircle?{" "}
           <Link
             to="/sign-up"
             className="font-semibold text-brand-700 hover:text-brand-800"
@@ -533,7 +541,7 @@ const Login = () => {
             to="/shop-create"
             className="font-semibold text-brand-700 hover:text-brand-800"
           >
-            Sell on Shopo
+            Sell on Recircle
           </Link>
         </>
       }

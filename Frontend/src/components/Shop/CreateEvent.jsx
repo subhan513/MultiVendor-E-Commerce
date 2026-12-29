@@ -4,6 +4,11 @@ import { useNavigate } from "react-router-dom";
 import { AiOutlinePlusCircle } from "react-icons/ai";
 import { toast } from "react-toastify";
 import { categoriesData } from "../../static/data";
+import {
+  CONDITION_GRADES,
+  WARRANTY_OPTIONS,
+  conditionGrade,
+} from "../../static/refurbished";
 import { createevent } from "../../redux/actions/event";
 import { Button, Card, Input, Select, Textarea } from "../ui";
 import { ImageDropzone } from "./ImagePicker";
@@ -54,6 +59,8 @@ const CreateEvent = () => {
     stock: "",
     startDate: "",
     endDate: "",
+    condition: "",
+    warrantyMonths: "0",
   });
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -64,6 +71,7 @@ const CreateEvent = () => {
   );
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const minEndDate = values.startDate ? addDays(values.startDate, 1) : today;
+  const selectedGrade = conditionGrade(values.condition);
 
   useEffect(() => {
     dispatch({ type: "clearErrors" });
@@ -114,6 +122,10 @@ const CreateEvent = () => {
       next.stock = "Stock must be a whole number.";
     }
 
+    if (!values.condition) {
+      next.condition = "Select the condition grade for this device.";
+    }
+
     if (!values.startDate) {
       next.startDate = "Choose when the event starts.";
     } else if (values.startDate < today) {
@@ -158,6 +170,8 @@ const CreateEvent = () => {
     newForm.append("shopId", seller._id);
     newForm.append("startDate", values.startDate);
     newForm.append("endDate", values.endDate);
+    newForm.append("condition", values.condition);
+    newForm.append("warrantyMonths", values.warrantyMonths);
 
     setSubmitting(true);
     try {
@@ -231,6 +245,49 @@ const CreateEvent = () => {
             placeholder="sale, winter"
             onChange={(event) => setField("tags", event.target.value)}
           />
+        </div>
+      </FormSection>
+
+      <FormSection
+        title="Condition & warranty"
+        description="A promotion still ships a used device. Buyers cannot inspect it, so the grade you choose is the promise they are paying for."
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <Select
+              label="Condition grade"
+              required
+              value={values.condition}
+              error={errors.condition}
+              onChange={(event) => setField("condition", event.target.value)}
+            >
+              <option value="">Choose a condition grade</option>
+              {CONDITION_GRADES.map((grade) => (
+                <option key={grade.value} value={grade.value}>
+                  {`${grade.label} (${grade.short})`}
+                </option>
+              ))}
+            </Select>
+            {/* The published definition, so the seller sees exactly what the
+                grade commits them to before they publish. */}
+            {selectedGrade?.description && (
+              <p className="mt-1.5 text-xs text-ink-500">
+                {selectedGrade.description}
+              </p>
+            )}
+          </div>
+          <Select
+            label="Warranty you offer"
+            value={values.warrantyMonths}
+            error={errors.warrantyMonths}
+            onChange={(event) => setField("warrantyMonths", event.target.value)}
+          >
+            {WARRANTY_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
         </div>
       </FormSection>
 

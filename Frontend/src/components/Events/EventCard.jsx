@@ -8,6 +8,11 @@ import store from "../../redux/store.js";
 import { addToCart } from "../../redux/actions/cart.js";
 import { Badge } from "../ui/index.jsx";
 import {
+  batteryHealthPercent,
+  conditionGrade,
+  warrantyLabel,
+} from "../../static/refurbished";
+import {
   discountPercent,
   formatPrice,
   onImageError,
@@ -24,6 +29,11 @@ const EventCard = ({ data }) => {
   const stock = safeStock(data.stock);
   const sold = safeSold(data.sold_out);
   const saving = discountPercent(data.originalPrice, data.discountPrice);
+  // Absent on events created before grading existed, so every read is guarded.
+  const grade = conditionGrade(data.condition);
+  const battery = batteryHealthPercent(data.batteryHealth);
+  const warrantyMonths = Number(data.warrantyMonths);
+  const hasWarranty = Number.isFinite(warrantyMonths) && warrantyMonths > 0;
   const name = typeof data.name === "string" ? data.name : "Event product";
 
   const addToCartHandler = () => {
@@ -67,6 +77,21 @@ const EventCard = ({ data }) => {
               <Badge tone="success">{stock} in stock</Badge>
             ) : (
               <Badge tone="danger">Sold out</Badge>
+            )}
+            {grade && (
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${grade.badgeClass}`}
+                title={grade.description}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${grade.dotClass}`} />
+                {grade.label} ({grade.short})
+              </span>
+            )}
+            {hasWarranty && (
+              <Badge tone="neutral">{warrantyLabel(warrantyMonths)}</Badge>
+            )}
+            {battery !== null && (
+              <Badge tone="neutral">Battery {battery}%</Badge>
             )}
           </div>
 

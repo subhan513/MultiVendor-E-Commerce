@@ -11,6 +11,7 @@ import {
   Avatar,
 } from "../Shop/dashboardUi";
 import { formatDate } from "../Shop/dashboardFormat";
+import { verificationState } from "../../static/refurbished";
 
 const Stat = ({ label, value }) => (
   <div className="flex items-center justify-between gap-4 py-2.5 border-b border-ink-200/70 last:border-0">
@@ -80,6 +81,7 @@ const ShopInfo = ({ isOwner }) => {
     }
   };
 
+  const verification = verificationState(data?.verificationStatus);
   const productList = Array.isArray(products) ? products : [];
   const reviews = productList.flatMap((product) =>
     Array.isArray(product?.reviews) ? product.reviews : [],
@@ -124,6 +126,16 @@ const ShopInfo = ({ isOwner }) => {
         <h3 className="mt-3 text-lg font-semibold text-ink-900">
           {data?.name || "Shop"}
         </h3>
+
+        {/* The badge reports the shop's real review state — it is never
+            implied by the shop merely existing. */}
+        <span
+          className={`mt-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${verification.badgeClass}`}
+          title={verification.description}
+        >
+          <span className={`h-1.5 w-1.5 rounded-full ${verification.dotClass}`} />
+          {verification.label}
+        </span>
         {data?.description && (
           <p className="mt-1.5 text-sm text-ink-500 leading-relaxed">
             {data.description}
@@ -144,6 +156,14 @@ const ShopInfo = ({ isOwner }) => {
           }
         />
         <Stat label="Joined on" value={formatDate(data?.createdAt)} />
+        <Stat
+          label="Refurbisher status"
+          value={
+            data?.verifiedAt
+              ? `${verification.short} · ${formatDate(data.verifiedAt)}`
+              : verification.short
+          }
+        />
       </dl>
 
       {isOwner && (

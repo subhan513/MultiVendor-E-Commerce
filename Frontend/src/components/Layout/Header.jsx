@@ -158,9 +158,9 @@ const Header = ({ activeHeading }) => {
       {/* ============================ desktop top bar ============================ */}
       <div className={styles.section}>
         <div className="hidden md:flex h-[80px] items-center justify-between gap-6">
-          <Link to="/" className="shrink-0" aria-label="Shopo home">
+          <Link to="/" className="shrink-0" aria-label="Recircle home">
             <span className="text-2xl font-display font-extrabold tracking-tight text-gradient-brand">
-              Shopo
+              Recircle
             </span>
           </Link>
 
@@ -176,7 +176,7 @@ const Header = ({ activeHeading }) => {
             <input
               id="header-search"
               type="search"
-              placeholder="Search for products, brands and more…"
+              placeholder="Search refurbished phones, laptops, consoles…"
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               className="h-11 w-full pl-4 pr-11 rounded-xl border border-ink-200 bg-white text-ink-800 placeholder-ink-400 shadow-soft transition focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
@@ -321,9 +321,9 @@ const Header = ({ activeHeading }) => {
             <BiMenuAltLeft size={26} />
           </button>
 
-          <Link to="/" aria-label="Shopo home">
+          <Link to="/" aria-label="Recircle home">
             <span className="text-xl font-display font-extrabold tracking-tight text-gradient-brand">
-              Shopo
+              Recircle
             </span>
           </Link>
 
@@ -350,7 +350,7 @@ const Header = ({ activeHeading }) => {
             <input
               id="header-search-mobile"
               type="search"
-              placeholder="Search products…"
+              placeholder="Search refurbished devices…"
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               className="h-10 w-full pl-3 pr-10 rounded-xl border border-ink-200 bg-white text-ink-800 placeholder-ink-400 transition focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
@@ -384,7 +384,7 @@ const Header = ({ activeHeading }) => {
           <div className="absolute inset-y-0 left-0 w-[82%] max-w-[320px] bg-white shadow-float flex flex-col animate-slide-in-right">
             <div className="flex items-center justify-between px-4 h-[56px] border-b border-ink-200">
               <span className="text-lg font-display font-extrabold text-gradient-brand">
-                Shopo
+                Recircle
               </span>
               <button
                 type="button"

@@ -1,7 +1,7 @@
 import React from "react";
 import { AiOutlineSearch } from "react-icons/ai";
 import { categoriesData } from "../../static/data";
-import { SORT_OPTIONS } from "./storefront";
+import { CONDITION_FILTER_OPTIONS, SORT_OPTIONS } from "./storefront";
 
 /**
  * Listing toolbar: live search, category filter and sort. Every control is
@@ -14,12 +14,23 @@ const ProductFilters = ({
   onCategoryChange,
   sort,
   onSortChange,
+  // Condition and warranty are the two disclosures a refurbished buyer shops
+  // on, so they are first-class controls rather than product-page detail.
+  condition = "",
+  onConditionChange,
+  warrantyOnly = false,
+  onWarrantyOnlyChange,
   resultCount,
   totalCount,
   sortOptions = SORT_OPTIONS,
-}) => (
+}) => {
+  const conditionSummary = CONDITION_FILTER_OPTIONS.find(
+    (option) => option.value && option.value === condition,
+  )?.label;
+
+  return (
   <div className="mb-6 rounded-2xl border border-ink-200/70 bg-white p-4 shadow-soft">
-    <div className="grid gap-3 md:grid-cols-[1.6fr_1fr_1fr]">
+    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr]">
       <div>
         <label htmlFor="product-search" className="sr-only">
           Search products
@@ -35,7 +46,7 @@ const ProductFilters = ({
             type="search"
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Search products, brands or stores"
+            placeholder="Search refurbished phones, laptops, consoles…"
             className="h-11 w-full rounded-xl border border-ink-200 bg-white pl-10 pr-3 text-sm text-ink-800 placeholder-ink-400 shadow-soft transition focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15"
           />
         </div>
@@ -60,6 +71,26 @@ const ProductFilters = ({
         </select>
       </div>
 
+      {onConditionChange && (
+        <div>
+          <label htmlFor="product-condition" className="sr-only">
+            Filter by condition grade
+          </label>
+          <select
+            id="product-condition"
+            value={condition}
+            onChange={(event) => onConditionChange(event.target.value)}
+            className="h-11 w-full cursor-pointer rounded-xl border border-ink-200 bg-white px-3 text-sm text-ink-800 shadow-soft transition focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15"
+          >
+            {CONDITION_FILTER_OPTIONS.map((option) => (
+              <option key={option.value || "any"} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <div>
         <label htmlFor="product-sort" className="sr-only">
           Sort products
@@ -79,16 +110,37 @@ const ProductFilters = ({
       </div>
     </div>
 
-    <p className="mt-3 text-sm text-ink-500" aria-live="polite">
-      Showing <span className="font-semibold text-ink-800">{resultCount}</span>
-      {typeof totalCount === "number" && totalCount !== resultCount
-        ? ` of ${totalCount}`
-        : ""}{" "}
-      product{resultCount === 1 ? "" : "s"}
-      {category ? ` in “${category}”` : ""}
-      {search?.trim() ? ` matching “${search.trim()}”` : ""}
-    </p>
-  </div>
-);
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <p className="text-sm text-ink-500" aria-live="polite">
+        Showing <span className="font-semibold text-ink-800">{resultCount}</span>
+        {typeof totalCount === "number" && totalCount !== resultCount
+          ? ` of ${totalCount}`
+          : ""}{" "}
+        product{resultCount === 1 ? "" : "s"}
+        {category ? ` in “${category}”` : ""}
+        {conditionSummary ? ` graded ${conditionSummary}` : ""}
+        {warrantyOnly ? " with a warranty" : ""}
+        {search?.trim() ? ` matching “${search.trim()}”` : ""}
+      </p>
+
+      {onWarrantyOnlyChange && (
+        <label
+          htmlFor="product-warranty-only"
+          className="inline-flex cursor-pointer select-none items-center gap-2 text-sm text-ink-600"
+        >
+          <input
+            id="product-warranty-only"
+            type="checkbox"
+            checked={warrantyOnly}
+            onChange={(event) => onWarrantyOnlyChange(event.target.checked)}
+            className="h-4 w-4 cursor-pointer rounded border-ink-300 text-brand-600 accent-brand-600 focus:ring-2 focus:ring-brand-500/40"
+          />
+          Warranty-backed only
+        </label>
+      )}
+      </div>
+    </div>
+  );
+};
 
 export default ProductFilters;

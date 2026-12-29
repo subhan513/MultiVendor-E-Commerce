@@ -142,7 +142,7 @@ const ShopCreate = () => {
     <AuthShell
       variant="seller"
       title="Create your shop"
-      subtitle="Set up your storefront, list your first products and start selling on Shopo."
+      subtitle="Set up your storefront, list your first products and start selling on Recircle."
       footer={
         <>
           Already have a shop?{" "}

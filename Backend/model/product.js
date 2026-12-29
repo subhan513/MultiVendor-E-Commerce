@@ -43,6 +43,51 @@ originalPrice : {
     type : String,
     required : [true,"Please Enter Product Shop Id"]
   },
+
+  /* ------------------------------------------------------------------
+   * Refurbished-device disclosure.
+   *
+   * These exist because a star rating alone does not tell a buyer what
+   * they are actually getting: Ghose (2009) found adverse selection
+   * persists in used-electronics markets even where seller feedback is
+   * present, and recommends structured product diagnostics to close the
+   * information gap. `condition` is the grade the seller commits to,
+   * the rest are the diagnostics behind it.
+   *
+   * Not `required`, so products created before this field existed still
+   * save; the seller form and the create controller enforce it for new
+   * listings.
+   * ---------------------------------------------------------------- */
+  condition : {
+    type : String,
+    enum : {
+      values : ["like-new", "excellent", "good", "fair", "for-parts"],
+      message : "{VALUE} is not a recognised condition grade",
+    },
+  },
+  conditionNotes : {
+    type : String,
+    maxLength : [600, "Condition notes cannot exceed 600 characters"],
+  },
+  warrantyMonths : {
+    type : Number,
+    min : [0, "Warranty cannot be negative"],
+    max : [60, "Warranty cannot exceed 60 months"],
+    default : 0,
+  },
+  batteryHealth : {
+    type : Number,
+    min : [0, "Battery health cannot be below 0%"],
+    max : [100, "Battery health cannot exceed 100%"],
+  },
+  serialNumber : {
+    type : String,
+    trim : true,
+  },
+  includedAccessories : {
+    type : String,
+    trim : true,
+  },
   reviews: [
     {
      user : {

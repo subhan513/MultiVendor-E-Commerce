@@ -2,7 +2,6 @@ import React from "react";
 import { Link } from "react-router-dom";
 import styles from "../../../styles/styles";
 import { brandingData, categoriesData } from "../../../static/data";
-import { onImageError } from "../storefront";
 
 /** Rotating accents so the category grid reads as a set, not a list. */
 const TILE_TONES = [
@@ -42,7 +41,8 @@ const Categories = () => (
             Shop by category
           </h2>
           <p className="mt-1 text-sm text-ink-500">
-            Browse {categoriesData?.length ?? 0} departments across every store.
+            {categoriesData?.length ?? 0} device departments, every listing
+            graded and sold by a verified refurbisher.
           </p>
         </div>
         <Link
@@ -58,21 +58,27 @@ const Categories = () => (
           <li key={category.id ?? category.title}>
             <Link
               to={`/products?category=${encodeURIComponent(category.title)}`}
-              className={`group flex h-full items-center justify-between gap-2 overflow-hidden rounded-2xl border border-ink-200/70 bg-gradient-to-br ${
+              className={`group flex h-full items-start justify-between gap-3 overflow-hidden rounded-2xl border border-ink-200/70 bg-gradient-to-br ${
                 TILE_TONES[index % TILE_TONES.length]
               } p-4 shadow-soft transition duration-300 hover:-translate-y-1 hover:shadow-lift`}
             >
-              <span className="font-display text-[14px] font-semibold capitalize leading-snug text-ink-800 md:text-[15px]">
-                {category.title}
+              <span className="min-w-0">
+                <span className="block font-display text-[14px] font-semibold leading-snug text-ink-900 md:text-[15px]">
+                  {category.title}
+                </span>
+                {category.subTitle && (
+                  <span className="mt-0.5 block text-[11px] leading-snug text-ink-500 md:text-[12px]">
+                    {category.subTitle}
+                  </span>
+                )}
               </span>
-              <img
-                src={category.image_Url}
-                onError={onImageError}
-                alt=""
-                loading="lazy"
+              {/* Inline SVG, so a tile can never render as a broken image. */}
+              <span
                 aria-hidden="true"
-                className="h-14 w-14 shrink-0 object-contain transition duration-500 group-hover:scale-110 md:h-16 md:w-16"
-              />
+                className="h-11 w-11 shrink-0 text-ink-700/70 transition duration-500 group-hover:scale-110 group-hover:text-brand-700 md:h-12 md:w-12"
+              >
+                {category.icon}
+              </span>
             </Link>
           </li>
         ))}

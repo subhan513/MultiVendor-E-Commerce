@@ -4,13 +4,45 @@ import { useSelector } from "react-redux";
 import { AiOutlineArrowRight } from "react-icons/ai";
 import styles from "../../../styles/styles";
 import { safeSold } from "../storefront";
+import { CONDITION_GRADES } from "../../../static/refurbished";
 
 /**
  * Storefront hero.
  *
- * Deliberately self-contained: the visual is built from CSS gradients and an
- * inline SVG, so there is no third-party image to hotlink and nothing to 404.
+ * Two rules this section follows:
+ *  - Deliberately self-contained: the visual is built from CSS gradients and
+ *    inline SVG, so there is no third-party image to hotlink and nothing to
+ *    404.
+ *  - Every number shown is either derived from the live catalogue in redux or
+ *    attributed to a named published source. Nothing is invented, because a
+ *    refurbished marketplace that fakes its own trust signals has no case to
+ *    make.
  */
+/**
+ * The checks a listing passes, in the order the application enforces them.
+ * Each line names a mechanism that exists: admin shop approval, the mandatory
+ * grade on the listing form, the warranty term the seller commits to, and the
+ * refund request available on a delivered order.
+ */
+const LISTING_CHECKS = [
+  {
+    title: "The seller is approved",
+    body: "A shop is reviewed by an administrator before and while it trades. Payouts are released on approval too.",
+  },
+  {
+    title: "The device is graded",
+    body: `Grading is mandatory on the listing form — one of ${CONDITION_GRADES.length} published grades, not the seller's own words.`,
+  },
+  {
+    title: "A warranty term is stated",
+    body: "The seller commits to a term on the listing, so the cover is visible before you pay rather than after.",
+  },
+  {
+    title: "You can open a refund",
+    body: "If a delivered device does not match its grade, request a refund on the order and the published definition is what the seller is held to.",
+  },
+];
+
 const Hero = () => {
   const { allProducts } = useSelector((state) => state.product);
   const { allevents } = useSelector((state) => state.events);
@@ -28,11 +60,13 @@ const Hero = () => {
     ? allProducts.reduce((total, product) => total + safeSold(product?.sold_out), 0)
     : 0;
 
+  /* Counts come straight from the catalogue the API returned, so an empty
+     database honestly reads as zero rather than as a marketing figure. */
   const stats = [
-    { label: "Products listed", value: productCount },
-    { label: "Verified sellers", value: sellerCount },
-    { label: "Items sold", value: unitsSold },
-    { label: "Live events", value: eventCount },
+    { label: "Graded listings", value: productCount },
+    { label: "Approved refurbishers", value: sellerCount },
+    { label: "Devices sold", value: unitsSold },
+    { label: "Live deals", value: eventCount },
   ];
 
   return (
@@ -46,7 +80,7 @@ const Hero = () => {
         className="absolute inset-0"
         style={{
           backgroundImage:
-            "radial-gradient(90% 120% at 12% 8%, #4f46e5 0%, transparent 55%), radial-gradient(70% 90% at 88% 18%, #f43f5e 0%, transparent 52%), linear-gradient(140deg, #0f172a 20%, #312e81 100%)",
+            "radial-gradient(90% 120% at 12% 8%, #4f46e5 0%, transparent 55%), radial-gradient(70% 90% at 88% 18%, #0f766e 0%, transparent 52%), linear-gradient(140deg, #0f172a 20%, #312e81 100%)",
         }}
       />
       <div
@@ -64,24 +98,26 @@ const Hero = () => {
           <div className="animate-fade-up">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-white/90 uppercase">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              Multi-vendor marketplace
+              Certified refurbished electronics
             </span>
 
             <h1
               id="hero-title"
-              className="mt-5 max-w-[16ch] text-4xl font-semibold leading-[1.08] tracking-tight text-white md:text-6xl"
+              className="mt-5 max-w-[18ch] text-4xl font-semibold leading-[1.08] tracking-tight text-white md:text-6xl"
             >
-              One cart.
+              Buy used tech
               <br />
-              <span className="bg-gradient-to-r from-brand-200 via-white to-accent-400 bg-clip-text text-transparent">
-                Hundreds of sellers.
+              <span className="bg-gradient-to-r from-brand-200 via-white to-emerald-300 bg-clip-text text-transparent">
+                without guessing.
               </span>
             </h1>
 
             <p className="mt-5 max-w-xl text-base leading-relaxed text-white/70 md:text-lg">
-              Shop electronics, fashion, beauty and home essentials from
-              independent stores — every order protected by buyer guarantee,
-              tracked end to end, and delivered free over $100.
+              Phones, laptops, consoles and cameras from refurbishers we have
+              approved. Every listing carries a condition grade from the same
+              published scale, a warranty term the seller commits to, and a
+              refund request you can open if the device does not match its
+              grade.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -89,14 +125,14 @@ const Hero = () => {
                 to="/products"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 text-[15px] font-semibold text-ink-900 shadow-lift transition hover:bg-brand-50 active:scale-[0.98]"
               >
-                Shop Now
+                Shop refurbished devices
                 <AiOutlineArrowRight aria-hidden="true" />
               </Link>
               <Link
                 to="/shop-create"
                 className="inline-flex h-12 items-center justify-center rounded-xl border border-white/25 px-6 text-[15px] font-semibold text-white transition hover:bg-white/10 active:scale-[0.98]"
               >
-                Start selling
+                Sell as a refurbisher
               </Link>
             </div>
 
@@ -112,20 +148,59 @@ const Hero = () => {
                 </div>
               ))}
             </dl>
+
+            <p className="mt-8 max-w-xl border-l-2 border-emerald-400/60 pl-4 text-[13px] leading-relaxed text-white/55">
+              The world generated 62 million tonnes of e-waste in 2022 and only
+              22.3% of it was formally collected and recycled. Keeping a working
+              device in use is the cheapest way to not add to that figure.
+              <span className="mt-1 block text-[11px] uppercase tracking-wide text-white/40">
+                Source: UN Global E-waste Monitor 2024
+              </span>
+            </p>
           </div>
 
-          {/* Decorative product collage — inline SVG, zero network cost. */}
-          <div className="relative hidden lg:block" aria-hidden="true">
-            <div className="absolute -inset-6 rounded-[40px] bg-white/5 blur-2xl" />
-            <div className="relative grid grid-cols-2 gap-4">
-              <div className="space-y-4 pt-10">
-                <HeroTile tone="from-brand-400/90 to-brand-600" label="Tech" />
-                <HeroTile tone="from-amber-300/90 to-amber-500" label="Home" />
-              </div>
-              <div className="space-y-4">
-                <HeroTile tone="from-accent-400/90 to-accent-600" label="Fashion" />
-                <HeroTile tone="from-emerald-300/90 to-emerald-500" label="Beauty" />
-              </div>
+          {/* What a listing has to clear before a buyer sees it. The grading
+              scale has its own section further down the page, so this panel
+              states the checks around it rather than repeating them. The grade
+              count is read from CONDITION_GRADES so the claim cannot drift. */}
+          <div className="relative">
+            <div
+              aria-hidden="true"
+              className="absolute -inset-6 rounded-[40px] bg-white/5 blur-2xl"
+            />
+            <div className="relative rounded-2xl border border-white/15 bg-white/10 p-5 shadow-float backdrop-blur-sm sm:p-6">
+              <h2 className="font-display text-base font-semibold text-white sm:text-lg">
+                What a device clears before you see it
+              </h2>
+
+              <ol className="mt-5 space-y-4">
+                {LISTING_CHECKS.map((check, index) => (
+                  <li key={check.title} className="flex gap-3.5">
+                    <span
+                      aria-hidden="true"
+                      className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-[13px] font-bold text-white"
+                    >
+                      {index + 1}
+                    </span>
+                    <span>
+                      <span className="block text-sm font-semibold text-white">
+                        {check.title}
+                      </span>
+                      <span className="mt-0.5 block text-[13px] leading-relaxed text-white/60">
+                        {check.body}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+
+              <Link
+                to="/faq"
+                className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-300 transition hover:text-emerald-200 hover:underline"
+              >
+                Read how grading and refunds work
+                <AiOutlineArrowRight aria-hidden="true" size={14} />
+              </Link>
             </div>
           </div>
         </div>
@@ -133,25 +208,5 @@ const Hero = () => {
     </section>
   );
 };
-
-const HeroTile = ({ tone, label }) => (
-  <div
-    className={`flex h-40 flex-col justify-end rounded-2xl bg-gradient-to-br ${tone} p-4 shadow-float ring-1 ring-white/20`}
-  >
-    <svg viewBox="0 0 24 24" className="mb-2 h-7 w-7 text-white/80" fill="none">
-      <path
-        d="M4 8h16l-1.2 11a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8L4 8Z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      />
-      <path
-        d="M9 8V6.5a3 3 0 0 1 6 0V8"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      />
-    </svg>
-    <span className="text-sm font-semibold text-white">{label}</span>
-  </div>
-);
 
 export default Hero;

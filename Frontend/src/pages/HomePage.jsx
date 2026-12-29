@@ -2,6 +2,7 @@ import React from "react";
 import Header from "../components/Layout/Header.jsx";
 import Hero from "../components/Route/Hero/Hero.jsx";
 import Categories from "../components/Route/Categores/Categories.jsx";
+import GradingScale from "../components/Route/GradingScale/GradingScale.jsx";
 import BestDeals from "../components/Route/BestDeals/BestDeals.jsx";
 import FeaturesProduct from "../components/FeaturesProduct/FeaturesProduct.jsx";
 import Events from "../components/Events/Events.jsx";
@@ -16,6 +17,7 @@ const HomePage = () => (
       <div className="mt-10">
         <Categories />
       </div>
+      <GradingScale />
       <BestDeals />
       <Events />
       <FeaturesProduct />
