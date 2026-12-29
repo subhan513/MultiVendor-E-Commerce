@@ -11,6 +11,10 @@ const {
   isAuthenticated,
 } = require("../middleware/auth");
 const ErrorHandler = require("../utils/ErrorHandler");
+const {
+  publicShop,
+  withPublicShops,
+} = require("../utils/publicShop");
 /**
  * The functional tests a seller may claim, mirroring the published list in
  * Frontend/src/static/refurbished.js. Kept here as well because the API cannot
@@ -117,7 +121,7 @@ router.post(
         listingType,
         functionalChecks: normaliseFunctionalChecks(req.body.functionalChecks),
         images,
-        shop,
+        shop: publicShop(shop.toObject ? shop.toObject() : shop),
         shopId: shop._id,
       };
 
@@ -155,7 +159,7 @@ router.get(
       const events = await Event.find();
       res.status(201).json({
         success: true,
-        events,
+        events: withPublicShops(events),
       });
     } catch (error) {
       // A blanket message here hid the real cause of every failure.
@@ -170,7 +174,7 @@ router.get(
       const events = await Event.find({ shopId: req.params.id });
       res.status(201).json({
         success: true,
-        events,
+        events: withPublicShops(events),
       });
     } catch (error) {
       return next(new ErrorHandler(error, 400));

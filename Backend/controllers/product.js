@@ -11,6 +11,10 @@ const {
   isAdmin,
 } = require("../middleware/auth");
 const Order = require("../model/order");
+const {
+  publicShop,
+  withPublicShops,
+} = require("../utils/publicShop");
 /**
  * The functional tests a seller may claim, mirroring the published list in
  * Frontend/src/static/refurbished.js. Kept here as well because the API cannot
@@ -117,7 +121,10 @@ router.post(
         listingType,
         functionalChecks: normaliseFunctionalChecks(req.body.functionalChecks),
         images,
-        shop,
+        // Only the public fields are embedded. New listings then carry nothing
+        // sensitive at rest, so the read-time narrowing is a second line of
+        // defence rather than the only one.
+        shop: publicShop(shop.toObject ? shop.toObject() : shop),
         shopId: shop._id,
       };
 
@@ -156,7 +163,7 @@ router.get(
       const products = await Product.find({ shopId: req.params.id });
       res.status(200).json({
         success: true,
-        products,
+        products: withPublicShops(products),
       });
     } catch (error) {
       next(new ErrorHandler(error.message, 500));
@@ -172,7 +179,9 @@ router.get(
 
       res.status(200).json({
         success: true,
-        products,
+        // The embedded shop copy carries the seller's email, phone, balance
+        // and transactions. This endpoint needs no authentication.
+        products: withPublicShops(products),
         message: "Products are fetched successfully",
       });
     } catch (error) {
