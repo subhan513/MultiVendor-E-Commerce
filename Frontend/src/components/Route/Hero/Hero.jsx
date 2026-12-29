@@ -3,13 +3,12 @@ import { Link } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { AiOutlineArrowRight } from "react-icons/ai";
 import styles from "../../../styles/styles";
-import { safeSold } from "../storefront";
 import { CONDITION_GRADES } from "../../../static/refurbished";
 
 /**
- * Storefront hero.
+ * Storefront hero — the dominant band on the home page.
  *
- * Two rules this section follows:
+ * Three rules this section follows:
  *  - Deliberately self-contained: the visual is built from CSS gradients and
  *    inline SVG, so there is no third-party image to hotlink and nothing to
  *    404.
@@ -17,12 +16,17 @@ import { CONDITION_GRADES } from "../../../static/refurbished";
  *    attributed to a named published source. Nothing is invented, because a
  *    refurbished marketplace that fakes its own trust signals has no case to
  *    make.
+ *  - Claims are scoped. Shops here carry mixed inventory, so grading is stated
+ *    as applying to refurbished listings rather than to "every listing" —
+ *    brand-new stock has no wear to disclose, and overclaiming would make the
+ *    grading promise worth less, not more.
  */
+
 /**
- * The checks a listing passes, in the order the application enforces them.
- * Each line names a mechanism that exists: admin shop approval, the mandatory
- * grade on the listing form, the warranty term the seller commits to, and the
- * refund request available on a delivered order.
+ * The checks a refurbished listing passes, in the order the application
+ * enforces them. Each line names a mechanism that exists: admin shop approval,
+ * the mandatory grade on the listing form, the warranty term the seller
+ * commits to, and the refund request available on a delivered order.
  */
 const LISTING_CHECKS = [
   {
@@ -30,8 +34,8 @@ const LISTING_CHECKS = [
     body: "A shop is reviewed by an administrator before and while it trades. Payouts are released on approval too.",
   },
   {
-    title: "The device is graded",
-    body: `Grading is mandatory on the listing form — one of ${CONDITION_GRADES.length} published grades, not the seller's own words.`,
+    title: "Refurbished stock is graded",
+    body: `A listing marked refurbished cannot be published without a grade — one of ${CONDITION_GRADES.length} published grades, not the seller's own words.`,
   },
   {
     title: "A warranty term is stated",
@@ -47,37 +51,37 @@ const Hero = () => {
   const { allProducts } = useSelector((state) => state.product);
   const { allevents } = useSelector((state) => state.events);
 
-  const productCount = Array.isArray(allProducts) ? allProducts.length : 0;
-  const eventCount = Array.isArray(allevents) ? allevents.length : 0;
-  const sellerCount = Array.isArray(allProducts)
-    ? new Set(
-        allProducts
-          .map((product) => product?.shop?._id)
-          .filter((id) => typeof id === "string" && id),
-      ).size
-    : 0;
-  const unitsSold = Array.isArray(allProducts)
-    ? allProducts.reduce((total, product) => total + safeSold(product?.sold_out), 0)
-    : 0;
+  const products = Array.isArray(allProducts) ? allProducts : [];
+  const events = Array.isArray(allevents) ? allevents : [];
+
+  const refurbishedCount = products.filter(
+    (product) => product?.listingType === "refurbished",
+  ).length;
+
+  const shopCount = new Set(
+    products
+      .map((product) => product?.shop?._id)
+      .filter((id) => typeof id === "string" && id),
+  ).size;
 
   /* Counts come straight from the catalogue the API returned, so an empty
      database honestly reads as zero rather than as a marketing figure. */
   const stats = [
-    { label: "Graded listings", value: productCount },
-    { label: "Approved refurbishers", value: sellerCount },
-    { label: "Devices sold", value: unitsSold },
-    { label: "Live deals", value: eventCount },
+    { label: "Listings live", value: products.length },
+    { label: "Refurbished", value: refurbishedCount },
+    { label: "Active stores", value: shopCount },
+    { label: "Running offers", value: events.length },
   ];
 
   return (
     <section
-      className="relative overflow-hidden bg-ink-900"
+      className="relative isolate overflow-hidden bg-ink-900"
       aria-labelledby="hero-title"
     >
       {/* Decorative background: pure CSS, no external assets. */}
       <div
         aria-hidden="true"
-        className="absolute inset-0"
+        className="absolute inset-0 -z-10"
         style={{
           backgroundImage:
             "radial-gradient(90% 120% at 12% 8%, #4f46e5 0%, transparent 55%), radial-gradient(70% 90% at 88% 18%, #0f766e 0%, transparent 52%), linear-gradient(140deg, #0f172a 20%, #312e81 100%)",
@@ -85,25 +89,34 @@ const Hero = () => {
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 opacity-[0.14]"
+        className="absolute inset-0 -z-10 opacity-[0.14]"
         style={{
           backgroundImage:
             "linear-gradient(to right, rgba(255,255,255,.4) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.4) 1px, transparent 1px)",
           backgroundSize: "56px 56px",
         }}
       />
+      {/* Hands the hero off to the white band below instead of ending on a
+          hard horizontal edge. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-b from-transparent to-ink-900/70"
+      />
 
-      <div className={`${styles.section} relative py-16 md:py-24`}>
-        <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
+      <div className={`${styles.section} relative py-16 md:py-24 lg:py-28`}>
+        <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
           <div className="animate-fade-up">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-white/90 uppercase">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/90">
+              <span
+                aria-hidden="true"
+                className="h-1.5 w-1.5 rounded-full bg-emerald-400"
+              />
               Certified refurbished electronics
             </span>
 
             <h1
               id="hero-title"
-              className="mt-5 max-w-[18ch] text-4xl font-semibold leading-[1.08] tracking-tight text-white md:text-6xl"
+              className="mt-6 max-w-[18ch] text-[2.5rem] font-semibold leading-[1.06] tracking-tight text-white sm:text-5xl md:text-6xl lg:text-[4.25rem]"
             >
               Buy used tech
               <br />
@@ -112,12 +125,13 @@ const Hero = () => {
               </span>
             </h1>
 
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-white/70 md:text-lg">
+            <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-white/70 md:text-lg">
               Phones, laptops, consoles and cameras from refurbishers we have
-              approved. Every listing carries a condition grade from the same
+              approved. A refurbished listing carries a condition grade from one
               published scale, a warranty term the seller commits to, and a
               refund request you can open if the device does not match its
-              grade.
+              grade. Our shops stock brand-new goods too, and those say so
+              plainly.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -132,17 +146,17 @@ const Hero = () => {
                 to="/shop-create"
                 className="inline-flex h-12 items-center justify-center rounded-xl border border-white/25 px-6 text-[15px] font-semibold text-white transition hover:bg-white/10 active:scale-[0.98]"
               >
-                Sell as a refurbisher
+                Open a store on Shopo
               </Link>
             </div>
 
             <dl className="mt-10 grid max-w-lg grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-4">
               {stats.map((stat) => (
-                <div key={stat.label}>
-                  <dt className="order-2 text-[11px] uppercase tracking-wide text-white/50">
+                <div key={stat.label} className="flex flex-col-reverse">
+                  <dt className="mt-1 text-[11px] uppercase tracking-[0.12em] text-white/50">
                     {stat.label}
                   </dt>
-                  <dd className="order-1 text-2xl font-semibold text-white">
+                  <dd className="text-2xl font-semibold text-white md:text-[28px]">
                     {stat.value.toLocaleString("en-US")}
                   </dd>
                 </div>
@@ -153,22 +167,23 @@ const Hero = () => {
               The world generated 62 million tonnes of e-waste in 2022 and only
               22.3% of it was formally collected and recycled. Keeping a working
               device in use is the cheapest way to not add to that figure.
-              <span className="mt-1 block text-[11px] uppercase tracking-wide text-white/40">
+              <span className="mt-1 block text-[11px] uppercase tracking-[0.12em] text-white/40">
                 Source: UN Global E-waste Monitor 2024
               </span>
             </p>
           </div>
 
-          {/* What a listing has to clear before a buyer sees it. The grading
-              scale has its own section further down the page, so this panel
-              states the checks around it rather than repeating them. The grade
-              count is read from CONDITION_GRADES so the claim cannot drift. */}
+          {/* What a refurbished listing has to clear before a buyer sees it.
+              The grading scale has its own band further down the page, so this
+              panel states the checks around it rather than repeating them. The
+              grade count is read from CONDITION_GRADES so the claim cannot
+              drift away from the enforced vocabulary. */}
           <div className="relative">
             <div
               aria-hidden="true"
               className="absolute -inset-6 rounded-[40px] bg-white/5 blur-2xl"
             />
-            <div className="relative rounded-2xl border border-white/15 bg-white/10 p-5 shadow-float backdrop-blur-sm sm:p-6">
+            <div className="relative rounded-2xl border border-white/15 bg-white/10 p-5 shadow-float backdrop-blur-sm sm:p-6 md:p-7">
               <h2 className="font-display text-base font-semibold text-white sm:text-lg">
                 What a device clears before you see it
               </h2>

@@ -271,7 +271,7 @@ export const AvatarPicker = ({
  */
 const PANELS = {
   buyer: {
-    eyebrow: "Recircle Marketplace",
+    eyebrow: "Shopo Marketplace",
     heading: "Buy used tech without guessing.",
     body: "Every device is graded against one published scale, carries a warranty term the seller commits to, and can be refund-requested if it arrives below its grade.",
     points: [
@@ -286,7 +286,7 @@ const PANELS = {
     ],
   },
   seller: {
-    eyebrow: "Sell on Recircle",
+    eyebrow: "Sell on Shopo",
     heading: "Grade it honestly. Get paid for it.",
     body: "List graded devices, run timed offers and coupons, and withdraw your earnings — with a dashboard that shows exactly how your shop is doing.",
     points: [
@@ -332,7 +332,7 @@ export const AuthShell = ({
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
             <FiShoppingBag aria-hidden="true" />
           </span>
-          Recircle
+          Shopo
         </Link>
 
         <div className="relative z-10 max-w-md">
@@ -386,7 +386,7 @@ export const AuthShell = ({
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-600 text-white">
                 <FiShoppingBag aria-hidden="true" />
               </span>
-              Recircle
+              Shopo
             </Link>
             <Link
               to="/"
@@ -529,7 +529,7 @@ const Login = () => {
       subtitle="Welcome back — pick up right where you left off."
       footer={
         <>
-          New to Recircle?{" "}
+          New to Shopo?{" "}
           <Link
             to="/sign-up"
             className="font-semibold text-brand-700 hover:text-brand-800"
@@ -541,7 +541,7 @@ const Login = () => {
             to="/shop-create"
             className="font-semibold text-brand-700 hover:text-brand-800"
           >
-            Sell on Recircle
+            Sell on Shopo
           </Link>
         </>
       }

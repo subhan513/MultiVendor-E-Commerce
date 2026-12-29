@@ -22,6 +22,8 @@ import { Badge, cx } from "../../ui/index.jsx";
 import {
   batteryHealthPercent,
   conditionGrade,
+  listingTypeMeta,
+  requiresGrading,
   warrantyLabel,
 } from "../../../static/refurbished";
 import {
@@ -66,6 +68,8 @@ const ProductDetailCard = ({ setopen, data }) => {
   // Refurbished disclosure, condensed for the quick view. Every field is
   // optional on the API shape, so each one guards itself.
   const grade = conditionGrade(data.condition);
+  const listing = listingTypeMeta(data.listingType);
+  const showNewChip = !requiresGrading(data.listingType || "new");
   const warrantyMonths = Number(data.warrantyMonths);
   const hasWarranty = Number.isFinite(warrantyMonths) && warrantyMonths > 0;
   const battery = batteryHealthPercent(data.batteryHealth);
@@ -179,8 +183,27 @@ const ProductDetailCard = ({ setopen, data }) => {
 
             {/* Compact condition + warranty row. The full condition report
                 lives on the product page; this is the at-a-glance version. */}
-            {(grade || hasWarranty || battery !== null) && (
+            {(grade || showNewChip || hasWarranty || battery !== null) && (
               <div className="mt-3 flex flex-wrap items-center gap-2">
+                {showNewChip && (
+                  <span
+                    title={listing.description}
+                    className={cx(
+                      "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset",
+                      listing.badgeClass,
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cx(
+                        "h-1.5 w-1.5 rounded-full",
+                        listing.dotClass,
+                      )}
+                    />
+                    {listing.label}
+                  </span>
+                )}
+
                 {grade && (
                   <span
                     title={grade.description}

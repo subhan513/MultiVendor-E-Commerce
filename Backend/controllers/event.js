@@ -33,8 +33,10 @@ router.post(
         );
       }
 
-      // Same rule as a product listing: an ungraded device is the exact
-      // information gap the marketplace exists to close.
+      // Grading is what a pre-owned listing needs; brand-new stock has no
+      // wear to disclose. So the grade is enforced for `refurbished` only,
+      // which keeps sellers of new inventory from being locked out while
+      // still leaving no refurbished listing ungraded.
       const CONDITION_GRADES = [
         "like-new",
         "excellent",
@@ -42,7 +44,13 @@ router.post(
         "fair",
         "for-parts",
       ];
-      if (!CONDITION_GRADES.includes(req.body.condition)) {
+      const listingType =
+        req.body.listingType === "refurbished" ? "refurbished" : "new";
+
+      if (
+        listingType === "refurbished" &&
+        !CONDITION_GRADES.includes(req.body.condition)
+      ) {
         return next(
           new ErrorHandler(
             "Select the device condition grade before publishing this event",
@@ -59,10 +67,22 @@ router.post(
 
       const eventData = {
         ...req.body,
+        // Normalised, never trusted raw: an unknown value would otherwise
+        // fail schema validation with an unhelpful message.
+        listingType,
         images,
         shop,
         shopId: shop._id,
       };
+
+      // Brand-new stock has no wear to grade. Dropping these keeps a stale
+      // value from a previous form state out of the document, so a "new"
+      // listing can never render a condition badge it did not earn.
+      if (listingType === "new") {
+        delete eventData.condition;
+        delete eventData.conditionNotes;
+        delete eventData.batteryHealth;
+      }
 
       const event = await Event.create(eventData);
 

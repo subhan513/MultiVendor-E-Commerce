@@ -1,66 +1,84 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import styles from "../../../styles/styles";
-import { CONDITION_GRADES } from "../../../static/refurbished";
+import { CONDITION_GRADES, LISTING_TYPES } from "../../../static/refurbished";
 
 /**
- * The marketplace's published condition scale, stated on the homepage.
+ * The marketplace's published condition scale, stated on the home page.
  *
- * This is the section the whole storefront turns on. A buyer cannot inspect a
- * used device before paying, so without a published, shared vocabulary every
- * listing is a gamble and buyers rationally discount all of them — the "market
- * for lemons" outcome. Printing the scale publicly is what turns a seller's
- * one-word grade into a claim they can be held to, and what makes two
- * listings from two different sellers comparable at all.
+ * This is the section the whole storefront turns on, so it is the one band on
+ * the page that is deliberately tinted and full-bleed rather than another white
+ * card: it should read as a feature, not as a third product shelf.
  *
- * It is rendered from `CONDITION_GRADES`, the same source the seller grades
- * against and the product page reports from, so the published promise and the
- * enforced vocabulary can never drift apart.
+ * Why it exists at all: a buyer cannot inspect a used device before paying, so
+ * without a published, shared vocabulary every listing is a gamble and buyers
+ * rationally discount all of them — the "market for lemons" outcome. Printing
+ * the scale publicly is what turns a seller's one-word grade into a claim they
+ * can be held to, and what makes two listings from two different sellers
+ * comparable at all.
+ *
+ * Scope matters as much as the promise. Shops here carry mixed inventory, so
+ * the scale is stated as governing *refurbished* listings. Brand-new stock has
+ * no wear to disclose and carries no grade, and saying that plainly is more
+ * credible than claiming the scale covers things it does not.
+ *
+ * Rendered from `CONDITION_GRADES` and `LISTING_TYPES`, the same sources the
+ * seller grades against and the product page reports from, so the published
+ * promise and the enforced vocabulary can never drift apart.
  */
 const GradingScale = () => (
   <section
-    className={`${styles.section} my-14`}
+    className="border-y border-ink-200/70 bg-gradient-to-b from-brand-50 via-brand-50/40 to-ink-50"
     id="grading-scale"
     aria-labelledby="grading-scale-heading"
   >
-    <div className="overflow-hidden rounded-3xl border border-ink-200/70 bg-white shadow-card">
-      <div className="border-b border-ink-200/70 bg-gradient-to-br from-brand-50 via-white to-accent-50/40 px-5 py-6 md:px-8 md:py-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-wide text-brand-700 ring-1 ring-brand-600/15">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-600" />
-              Every listing is graded
-            </span>
-            <h2
-              id="grading-scale-heading"
-              className="mt-3 font-display text-xl font-semibold tracking-tight text-ink-900 md:text-2xl"
-            >
-              How we grade a used device
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink-600 md:text-[15px]">
-              You cannot hold a device before you buy it, so guessing from
-              photos is not good enough. Every seller on Recircle grades against
-              this one published scale, states a warranty term, and discloses
-              the wear in writing. If a device arrives below its stated grade,
-              that is a mis-grade you can raise a refund request against.
-            </p>
-          </div>
-
-          <Link
-            to="/products"
-            className="shrink-0 rounded-xl bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-card transition hover:bg-brand-700 hover:shadow-lift active:scale-[0.98]"
+    <div className={`${styles.section} py-14 md:py-20`}>
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <div className="max-w-2xl">
+          <p className="mb-3 inline-flex items-center gap-2 rounded-full bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-700 ring-1 ring-brand-600/15">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-brand-600"
+            />
+            The condition scale
+          </p>
+          <h2
+            id="grading-scale-heading"
+            className="font-display text-2xl font-semibold tracking-tight text-ink-900 md:text-[32px] md:leading-[1.15]"
           >
-            Browse graded devices
-          </Link>
+            How we grade a used device
+          </h2>
+          <p className="mt-3 text-sm leading-relaxed text-ink-600 md:text-base">
+            You cannot hold a device before you buy it, so guessing from photos
+            is not good enough. Every refurbished listing on Shopo is graded
+            against this one published scale, states a warranty term, and
+            discloses the wear in writing. If a device arrives below its stated
+            grade, that is a mis-grade you can raise a refund request against.
+          </p>
+          <p className="mt-2.5 text-[13px] leading-relaxed text-ink-500">
+            Our shops also stock brand-new goods. Those are labelled
+            “{LISTING_TYPES.new.label}” and carry no grade, because unused stock
+            in its original packaging has no wear to disclose.
+          </p>
         </div>
+
+        <Link
+          to="/products?type=refurbished"
+          className="shrink-0 rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-card transition hover:bg-brand-700 hover:shadow-lift active:scale-[0.98]"
+        >
+          Browse graded devices
+        </Link>
       </div>
 
-      <ul className="grid gap-px bg-ink-200/70 md:grid-cols-2 xl:grid-cols-5">
+      {/* One row of five on a wide screen, two columns on a tablet, stacked on
+          a phone — the hairline gaps come from the parent's background showing
+          through a 1px grid gap, so the band reads as a single object. */}
+      <ul className="mt-9 grid gap-px overflow-hidden rounded-3xl bg-ink-200/70 shadow-card ring-1 ring-ink-200/70 sm:grid-cols-2 xl:grid-cols-5">
         {CONDITION_GRADES.map((grade) => (
           <li key={grade.value} className="flex bg-white">
             <Link
               to={`/products?condition=${encodeURIComponent(grade.value)}`}
-              className="group flex w-full flex-col gap-3 p-5 transition hover:bg-ink-50/70 focus:outline-none focus-visible:bg-ink-50 md:p-6"
+              className="group flex w-full flex-col gap-3 p-5 transition hover:bg-brand-50/40 md:p-6"
             >
               <span className="flex items-center gap-2.5">
                 <span
@@ -77,8 +95,14 @@ const GradingScale = () => (
                 {grade.description}
               </span>
 
-              <span className="mt-auto pt-1 text-[12px] font-semibold text-brand-600 transition group-hover:text-brand-700">
-                See {grade.label} listings →
+              <span className="mt-auto flex items-center gap-1.5 pt-1 text-[12px] font-semibold text-brand-600 transition group-hover:text-brand-700">
+                See {grade.label} listings
+                <span
+                  aria-hidden="true"
+                  className="transition duration-300 group-hover:translate-x-0.5"
+                >
+                  →
+                </span>
               </span>
             </Link>
           </li>

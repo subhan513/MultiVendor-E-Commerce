@@ -26,7 +26,9 @@ import {
   CONDITION_GRADES,
   batteryHealthPercent,
   conditionGrade,
+  listingTypeMeta,
   maskedSerial,
+  requiresGrading,
   warrantyLabel,
 } from "../../static/refurbished";
 import {
@@ -402,6 +404,10 @@ const trimmed = (value) =>
  * is that the seller committed to no grade at all.
  */
 const ConditionReport = ({ data }) => {
+  // Listings default to `new` server-side, so an absent value means new.
+  const listingType = data?.listingType || "new";
+  const isRefurbished = requiresGrading(listingType);
+  const listing = listingTypeMeta(listingType);
   const grade = conditionGrade(data?.condition);
   const battery = batteryHealthPercent(data?.batteryHealth);
   const serial = maskedSerial(data?.serialNumber);
@@ -424,8 +430,9 @@ const ConditionReport = ({ data }) => {
         Condition report
       </h2>
       <p className="mt-1 text-sm text-ink-500">
-        Every refurbished listing is graded against the same published scale, so
-        two listings can be compared on more than price.
+        {isRefurbished
+          ? "Every refurbished listing is graded against the same published scale, so two listings can be compared on more than price."
+          : "This is brand-new stock, so there is no wear to grade. The seller's warranty and what ships in the box are below."}
       </p>
 
       <div className="mt-5 grid gap-6 md:grid-cols-2 md:gap-8">
@@ -451,13 +458,33 @@ const ConditionReport = ({ data }) => {
               </p>
             </div>
           ) : (
-            <div className="rounded-xl border border-dashed border-ink-300 bg-ink-50 p-4">
-              <Badge tone="neutral">Not graded</Badge>
+            /* A new listing has nothing to grade, so "not graded" would read
+               as a seller omission rather than the plain fact it is. Only a
+               refurbished listing without a grade is genuinely a gap. */
+            <div
+              className={cx(
+                "rounded-xl p-4",
+                isRefurbished
+                  ? "border border-dashed border-ink-300 bg-ink-50"
+                  : "border border-ink-200/70 bg-ink-50/70",
+              )}
+            >
+              <span
+                className={cx(
+                  "inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold ring-1 ring-inset",
+                  listing.badgeClass,
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cx("h-2 w-2 rounded-full", listing.dotClass)}
+                />
+                {isRefurbished ? "Not graded" : listing.label}
+              </span>
               <p className="mt-2.5 text-sm leading-relaxed text-ink-600">
-                This seller has not graded this device against the condition
-                scale, so there is no published definition to compare it with.
-                Message the seller for the device&apos;s exact condition before
-                you order.
+                {isRefurbished
+                  ? "This seller has not graded this device against the condition scale, so there is no published definition to compare it with. Message the seller for the device's exact condition before you order."
+                  : listing.description}
               </p>
             </div>
           )}
@@ -574,44 +601,48 @@ const ConditionReport = ({ data }) => {
         </div>
       </div>
 
-      <details className="mt-6 rounded-xl border border-ink-200/70 bg-ink-50/60 p-4">
-        <summary className="cursor-pointer list-none text-sm font-semibold text-brand-700 transition hover:text-brand-800">
-          See the full grading scale
-        </summary>
-        <ul className="mt-4 space-y-3">
-          {CONDITION_GRADES.map((item) => (
-            <li
-              key={item.value}
-              className={cx(
-                "flex flex-col gap-1.5 rounded-lg border border-ink-200/70 bg-white p-3 sm:flex-row sm:gap-3",
-                item.value === data?.condition && "ring-2 ring-brand-400",
-              )}
-            >
-              <span
+      {/* The scale is only meaningful for a graded listing; on new
+          stock it would just be noise. */}
+      {isRefurbished && (
+        <details className="mt-6 rounded-xl border border-ink-200/70 bg-ink-50/60 p-4">
+          <summary className="cursor-pointer list-none text-sm font-semibold text-brand-700 transition hover:text-brand-800">
+            See the full grading scale
+          </summary>
+          <ul className="mt-4 space-y-3">
+            {CONDITION_GRADES.map((item) => (
+              <li
+                key={item.value}
                 className={cx(
-                  "inline-flex h-7 w-9 shrink-0 items-center justify-center rounded-md text-xs font-bold ring-1 ring-inset",
-                  item.badgeClass,
+                  "flex flex-col gap-1.5 rounded-lg border border-ink-200/70 bg-white p-3 sm:flex-row sm:gap-3",
+                  item.value === data?.condition && "ring-2 ring-brand-400",
                 )}
               >
-                {item.short}
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold text-ink-900">
-                  {item.label}
-                  {item.value === data?.condition && (
-                    <span className="ml-2 text-xs font-medium text-brand-700">
-                      (this listing)
-                    </span>
+                <span
+                  className={cx(
+                    "inline-flex h-7 w-9 shrink-0 items-center justify-center rounded-md text-xs font-bold ring-1 ring-inset",
+                    item.badgeClass,
                   )}
+                >
+                  {item.short}
                 </span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-ink-600">
-                  {item.description}
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-ink-900">
+                    {item.label}
+                    {item.value === data?.condition && (
+                      <span className="ml-2 text-xs font-medium text-brand-700">
+                        (this listing)
+                      </span>
+                    )}
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-ink-600">
+                    {item.description}
+                  </span>
                 </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </details>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </section>
   );
 };

@@ -94,7 +94,7 @@ const Footer = () => {
             >
               R
             </span>
-            Recircle
+            Shopo
           </Link>
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-400">
             A marketplace for refurbished consumer electronics. Every device is
@@ -128,7 +128,7 @@ const Footer = () => {
 
       <div className="border-t border-white/10">
         <div className="mx-auto flex w-11/12 max-w-[1440px] flex-col items-center gap-4 py-6 text-sm text-ink-400 sm:flex-row sm:justify-between">
-          <span>© {new Date().getFullYear()} Recircle. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} Shopo. All rights reserved.</span>
           <ul className="flex items-center gap-2" aria-label="Accepted payment methods">
             {PAYMENT_MARKS.map((mark) => (
               <li

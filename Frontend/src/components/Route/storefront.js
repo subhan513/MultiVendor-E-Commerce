@@ -7,7 +7,13 @@
  * returns a usable fallback instead.
  */
 import { useEffect, useRef, useState } from "react";
-import { CONDITION_GRADES, CONDITION_VALUES } from "../../static/refurbished";
+import {
+  CONDITION_GRADES,
+  CONDITION_VALUES,
+  LISTING_TYPE_FILTER_OPTIONS,
+} from "../../static/refurbished";
+
+export { LISTING_TYPE_FILTER_OPTIONS };
 
 /* ----------------------------------------------------------- currency */
 
@@ -212,7 +218,7 @@ const priceOf = (product) =>
  */
 export const applyProductFilters = (
   products,
-  { search, category, sort, condition, warrantyOnly },
+  { search, category, sort, condition, warrantyOnly, listingType },
 ) => {
   let list = Array.isArray(products) ? products.filter(Boolean) : [];
 
@@ -226,6 +232,15 @@ export const applyProductFilters = (
   // Condition and warranty are the two disclosures a refurbished buyer
   // actually shops on, so they filter alongside category rather than being
   // buried in the product page.
+  // Listings default to `new` server-side, so an absent value is "new" here
+  // too — otherwise filtering for brand-new stock would hide every product
+  // created before listing types existed.
+  if (listingType) {
+    list = list.filter(
+      (item) => (item?.listingType || "new") === listingType,
+    );
+  }
+
   if (condition) {
     list = list.filter((item) => item?.condition === condition);
   }

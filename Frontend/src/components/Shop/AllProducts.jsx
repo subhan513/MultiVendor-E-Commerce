@@ -8,7 +8,11 @@ import {
   getAllProductsShop,
 } from "../../redux/actions/product";
 import { getApiErrorMessage } from "../../utils/apiError";
-import { conditionGrade, warrantyLabel } from "../../static/refurbished";
+import {
+  conditionGrade,
+  listingTypeMeta,
+  warrantyLabel,
+} from "../../static/refurbished";
 import { Badge, Button, EmptyState, cx } from "../ui";
 import {
   ConfirmDialog,
@@ -80,17 +84,23 @@ const AllProducts = () => {
         // Listings created before grading existed carry no `condition` — they
         // must read as ungraded rather than crash or imply a grade.
         const grade = conditionGrade(params.value);
+        // A new listing has no grade by design, not by omission, so it reads
+        // as "Brand new". "Not graded" is kept for a refurbished listing that
+        // genuinely never got one.
+        const newStock = params.row.listingType !== "refurbished";
+        const pill = cx(
+          "inline-flex w-fit items-center gap-1 px-2 py-0.5 rounded-full",
+          "text-[11px] font-semibold ring-1 ring-inset",
+        );
         return (
           <div className="flex flex-col justify-center gap-0.5 py-2 leading-tight">
             {grade ? (
-              <span
-                className={cx(
-                  "inline-flex w-fit items-center gap-1 px-2 py-0.5 rounded-full",
-                  "text-[11px] font-semibold ring-1 ring-inset",
-                  grade.badgeClass,
-                )}
-              >
+              <span className={cx(pill, grade.badgeClass)}>
                 {`${grade.label} (${grade.short})`}
+              </span>
+            ) : newStock ? (
+              <span className={cx(pill, listingTypeMeta("new").badgeClass)}>
+                Brand new
               </span>
             ) : (
               <span className="text-xs font-medium text-ink-400">
@@ -165,6 +175,7 @@ const AllProducts = () => {
       name: item?.name,
       image: item?.images?.[0]?.url,
       condition: item?.condition || "",
+      listingType: item?.listingType || "new",
       warrantyMonths: item?.warrantyMonths,
       price: formatCurrency(item?.discountPrice),
       stock: Number(item?.stock) || 0,

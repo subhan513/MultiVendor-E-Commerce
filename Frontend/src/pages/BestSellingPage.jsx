@@ -16,6 +16,7 @@ const BestSellingPage = () => {
   const [sort, setSort] = useState("best-selling");
   const [condition, setCondition] = useState("");
   const [warrantyOnly, setWarrantyOnly] = useState(false);
+  const [listingType, setListingType] = useState("");
 
   const products = useMemo(() => {
     // Only products that have actually sold belong on this page.
@@ -29,11 +30,20 @@ const BestSellingPage = () => {
       sort,
       condition,
       warrantyOnly,
+      listingType,
     });
-  }, [allProducts, search, category, sort, condition, warrantyOnly]);
+  }, [
+    allProducts,
+    search,
+    category,
+    sort,
+    condition,
+    warrantyOnly,
+    listingType,
+  ]);
 
   const hasFilters = Boolean(
-    search.trim() || category || condition || warrantyOnly,
+    search.trim() || category || condition || warrantyOnly || listingType,
   );
 
   return (
@@ -46,8 +56,7 @@ const BestSellingPage = () => {
             Best selling
           </h1>
           <p className="mt-1 text-sm text-ink-500">
-            The graded devices shoppers are buying most across the marketplace
-            right now.
+            What shoppers are buying most across the marketplace right now.
           </p>
         </header>
 
@@ -62,6 +71,8 @@ const BestSellingPage = () => {
           onConditionChange={setCondition}
           warrantyOnly={warrantyOnly}
           onWarrantyOnlyChange={setWarrantyOnly}
+          listingType={listingType}
+          onListingTypeChange={setListingType}
           resultCount={products.length}
         />
 
@@ -83,6 +94,7 @@ const BestSellingPage = () => {
                   setCategory("");
                   setCondition("");
                   setWarrantyOnly(false);
+                  setListingType("");
                   setSort("best-selling");
                 }}
               >

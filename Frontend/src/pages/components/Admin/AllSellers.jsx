@@ -55,7 +55,7 @@ const AllSellers = () => {
     }
   };
 
-  // Granting or withdrawing the Verified Refurbisher badge. This is the
+  // Granting or withdrawing the Verified Seller badge. This is the
   // platform's half of the trust bargain: a grade only means something if the
   // seller behind it has been reviewed by a person.
   const setVerification = async (id, verificationStatus, shopName) => {

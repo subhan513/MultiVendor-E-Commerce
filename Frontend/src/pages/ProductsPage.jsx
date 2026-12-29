@@ -13,6 +13,7 @@ const ProductsPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const categoryParam = searchParams.get("category") || "";
   const conditionParam = searchParams.get("condition") || "";
+  const listingTypeParam = searchParams.get("type") || "";
 
   const { allProducts, loading } = useSelector((state) => state.product);
 
@@ -21,6 +22,7 @@ const ProductsPage = () => {
   const [sort, setSort] = useState("featured");
   const [condition, setCondition] = useState(conditionParam);
   const [warrantyOnly, setWarrantyOnly] = useState(false);
+  const [listingType, setListingType] = useState(listingTypeParam);
 
   // Keep local state in step with the URL (header dropdown, back button…).
   useEffect(() => {
@@ -30,6 +32,10 @@ const ProductsPage = () => {
   useEffect(() => {
     setCondition(conditionParam);
   }, [conditionParam]);
+
+  useEffect(() => {
+    setListingType(listingTypeParam);
+  }, [listingTypeParam]);
 
   // Both live in the URL so a filtered listing can be linked to and shared.
   const syncParam = (key, value) => {
@@ -49,6 +55,11 @@ const ProductsPage = () => {
     syncParam("condition", value);
   };
 
+  const handleListingTypeChange = (value) => {
+    setListingType(value);
+    syncParam("type", value);
+  };
+
   const total = Array.isArray(allProducts) ? allProducts.length : 0;
   const products = useMemo(
     () =>
@@ -58,12 +69,21 @@ const ProductsPage = () => {
         sort,
         condition,
         warrantyOnly,
+        listingType,
       }),
-    [allProducts, search, category, sort, condition, warrantyOnly],
+    [
+      allProducts,
+      search,
+      category,
+      sort,
+      condition,
+      warrantyOnly,
+      listingType,
+    ],
   );
 
   const hasFilters = Boolean(
-    search.trim() || category || condition || warrantyOnly,
+    search.trim() || category || condition || warrantyOnly || listingType,
   );
 
   return (
@@ -76,8 +96,8 @@ const ProductsPage = () => {
             {category || "All products"}
           </h1>
           <p className="mt-1 text-sm text-ink-500">
-            Every listing is graded against our published condition scale and
-            sold by a verified refurbisher.
+            New and refurbished stock from every seller. Refurbished listings
+            are graded against our published condition scale.
           </p>
         </header>
 
@@ -92,6 +112,8 @@ const ProductsPage = () => {
           onConditionChange={handleConditionChange}
           warrantyOnly={warrantyOnly}
           onWarrantyOnlyChange={setWarrantyOnly}
+          listingType={listingType}
+          onListingTypeChange={handleListingTypeChange}
           resultCount={products.length}
           totalCount={total}
         />
@@ -115,6 +137,7 @@ const ProductsPage = () => {
                   setWarrantyOnly(false);
                   setCategory("");
                   setCondition("");
+                  setListingType("");
                   setSearchParams(new URLSearchParams(), { replace: true });
                 }}
               >

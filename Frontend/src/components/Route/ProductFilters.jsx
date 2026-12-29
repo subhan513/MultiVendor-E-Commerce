@@ -1,7 +1,11 @@
 import React from "react";
 import { AiOutlineSearch } from "react-icons/ai";
 import { categoriesData } from "../../static/data";
-import { CONDITION_FILTER_OPTIONS, SORT_OPTIONS } from "./storefront";
+import {
+  CONDITION_FILTER_OPTIONS,
+  LISTING_TYPE_FILTER_OPTIONS,
+  SORT_OPTIONS,
+} from "./storefront";
 
 /**
  * Listing toolbar: live search, category filter and sort. Every control is
@@ -20,6 +24,10 @@ const ProductFilters = ({
   onConditionChange,
   warrantyOnly = false,
   onWarrantyOnlyChange,
+  // Sellers carry mixed inventory, so a shopper has to be able to say
+  // whether they want pre-owned stock, new stock or both.
+  listingType = "",
+  onListingTypeChange,
   resultCount,
   totalCount,
   sortOptions = SORT_OPTIONS,
@@ -28,9 +36,25 @@ const ProductFilters = ({
     (option) => option.value && option.value === condition,
   )?.label;
 
+  const listingSummary = LISTING_TYPE_FILTER_OPTIONS.find(
+    (option) => option.value && option.value === listingType,
+  )?.label;
+
+  // Grouped so the eighteen departments do not read as one flat wall.
+  // Order follows the data, so the refurbished group stays first.
+  const categoryGroups = (
+    Array.isArray(categoriesData) ? categoriesData : []
+  ).reduce((groups, item) => {
+    const key = item?.group || "Other";
+    const existing = groups.find(([name]) => name === key);
+    if (existing) existing[1].push(item);
+    else groups.push([key, [item]]);
+    return groups;
+  }, []);
+
   return (
   <div className="mb-6 rounded-2xl border border-ink-200/70 bg-white p-4 shadow-soft">
-    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr]">
+    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.6fr_repeat(4,1fr)]">
       <div>
         <label htmlFor="product-search" className="sr-only">
           Search products
@@ -63,13 +87,37 @@ const ProductFilters = ({
           className="h-11 w-full cursor-pointer rounded-xl border border-ink-200 bg-white px-3 text-sm text-ink-800 shadow-soft transition focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15"
         >
           <option value="">All categories</option>
-          {categoriesData?.map((item) => (
-            <option key={item.id ?? item.title} value={item.title}>
-              {item.title}
-            </option>
+          {categoryGroups.map(([group, items]) => (
+            <optgroup key={group} label={group}>
+              {items.map((item) => (
+                <option key={item.id ?? item.title} value={item.title}>
+                  {item.title}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
       </div>
+
+      {onListingTypeChange && (
+        <div>
+          <label htmlFor="product-listing-type" className="sr-only">
+            Filter by new or refurbished
+          </label>
+          <select
+            id="product-listing-type"
+            value={listingType}
+            onChange={(event) => onListingTypeChange(event.target.value)}
+            className="h-11 w-full cursor-pointer rounded-xl border border-ink-200 bg-white px-3 text-sm text-ink-800 shadow-soft transition focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15"
+          >
+            {LISTING_TYPE_FILTER_OPTIONS.map((option) => (
+              <option key={option.value || "any"} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {onConditionChange && (
         <div>
@@ -118,6 +166,7 @@ const ProductFilters = ({
           : ""}{" "}
         product{resultCount === 1 ? "" : "s"}
         {category ? ` in “${category}”` : ""}
+        {listingSummary ? ` · ${listingSummary}` : ""}
         {conditionSummary ? ` graded ${conditionSummary}` : ""}
         {warrantyOnly ? " with a warranty" : ""}
         {search?.trim() ? ` matching “${search.trim()}”` : ""}

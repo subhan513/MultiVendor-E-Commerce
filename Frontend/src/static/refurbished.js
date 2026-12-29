@@ -147,10 +147,13 @@ export const expectsBatteryHealth = (category) =>
  */
 export const VERIFICATION_STATES = {
   verified: {
-    label: "Verified Refurbisher",
+    // Sellers here carry mixed inventory, so the badge is about the shop
+    // having been reviewed — not about it being a refurbisher. A clothing
+    // seller wearing "Verified Refurbisher" would simply read as wrong.
+    label: "Verified Seller",
     short: "Verified",
     description:
-      "This shop has been reviewed and approved by our team before being allowed to carry the badge.",
+      "This shop has been reviewed and approved by our team before being allowed to carry the badge. Refurbishers are additionally checked against our grading standards.",
     badgeClass: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
     dotClass: "bg-emerald-500",
   },
@@ -177,3 +180,57 @@ export const verificationState = (status) =>
   VERIFICATION_STATES[status] || VERIFICATION_STATES.pending;
 
 export const isVerifiedRefurbisher = (status) => status === "verified";
+
+/* ------------------------------------------------------ listing types */
+
+/**
+ * What kind of stock a listing is.
+ *
+ * Sellers here carry mixed inventory — a refurbisher's graded handset sits
+ * beside another shop's brand-new goods. Condition grading is what a
+ * *pre-owned* listing needs; there is no wear to disclose on new stock. So
+ * the grade is required for `refurbished` and omitted for `new`, which keeps
+ * the disclosure meaningful without locking anyone out of the marketplace.
+ */
+export const LISTING_TYPES = {
+  refurbished: {
+    value: "refurbished",
+    label: "Refurbished",
+    short: "Refurbished",
+    description:
+      "Pre-owned and professionally restored. Graded against the published condition scale, with the wear disclosed in writing.",
+    badgeClass: "bg-brand-50 text-brand-700 ring-brand-600/20",
+    dotClass: "bg-brand-600",
+    requiresGrading: true,
+  },
+  new: {
+    value: "new",
+    label: "Brand new",
+    short: "New",
+    description:
+      "Unused stock in its original packaging. No condition grade applies.",
+    badgeClass: "bg-ink-100 text-ink-700 ring-ink-400/25",
+    dotClass: "bg-ink-500",
+    requiresGrading: false,
+  },
+};
+
+/** Listing type for a product, defaulting to `new` when absent. */
+export const listingTypeMeta = (value) =>
+  LISTING_TYPES[value] || LISTING_TYPES.new;
+
+/** True when this listing must carry a condition grade. */
+export const requiresGrading = (listingType) => listingType === "refurbished";
+
+/** Options for a listing-type select, refurbished first. */
+export const LISTING_TYPE_OPTIONS = [
+  LISTING_TYPES.refurbished,
+  LISTING_TYPES.new,
+].map(({ value, label }) => ({ value, label }));
+
+/** Listing-type options for the storefront toolbar, with an "any". */
+export const LISTING_TYPE_FILTER_OPTIONS = [
+  { value: "", label: "New and refurbished" },
+  { value: "refurbished", label: "Refurbished only" },
+  { value: "new", label: "Brand new only" },
+];

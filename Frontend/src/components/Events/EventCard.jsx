@@ -10,6 +10,8 @@ import { Badge } from "../ui/index.jsx";
 import {
   batteryHealthPercent,
   conditionGrade,
+  listingTypeMeta,
+  requiresGrading,
   warrantyLabel,
 } from "../../static/refurbished";
 import {
@@ -31,6 +33,8 @@ const EventCard = ({ data }) => {
   const saving = discountPercent(data.originalPrice, data.discountPrice);
   // Absent on events created before grading existed, so every read is guarded.
   const grade = conditionGrade(data.condition);
+  const listing = listingTypeMeta(data.listingType);
+  const showNewChip = !requiresGrading(data.listingType || "new");
   const battery = batteryHealthPercent(data.batteryHealth);
   const warrantyMonths = Number(data.warrantyMonths);
   const hasWarranty = Number.isFinite(warrantyMonths) && warrantyMonths > 0;
@@ -77,6 +81,15 @@ const EventCard = ({ data }) => {
               <Badge tone="success">{stock} in stock</Badge>
             ) : (
               <Badge tone="danger">Sold out</Badge>
+            )}
+            {showNewChip && (
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${listing.badgeClass}`}
+                title={listing.description}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${listing.dotClass}`} />
+                {listing.label}
+              </span>
             )}
             {grade && (
               <span

@@ -64,7 +64,7 @@ const ActivationPage = () => {
         status === "verifying"
           ? "This only takes a moment."
           : status === "success"
-            ? "Welcome to Recircle — sign in and start shopping."
+            ? "Welcome to Shopo — sign in and start shopping."
             : "Activation links expire quickly for security."
       }
     >
