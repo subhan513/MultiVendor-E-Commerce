@@ -9,38 +9,6 @@ shop dashboard, and an admin oversees users, sellers, orders and payouts.
 | `Backend/` | Express 5, Mongoose 9, Cloudinary, Stripe, Nodemailer | Vercel (serverless) |
 | `socket/` | Express + Socket.IO | **Not Vercel** — see below |
 
-## What this marketplace sells
-
-Its flagship positioning is **certified refurbished consumer electronics**, but
-sellers carry mixed inventory, so every listing declares a `listingType` of
-`refurbished` or `new` (defaulting to `new`).
-
-**Why grading exists.** A buyer cannot inspect a used device before paying, so
-price alone carries no information about quality — the classic "market for
-lemons" problem (Akerlof, 1970). A seller star-rating does not close it on its
-own: adverse selection persists in used-electronics markets that already have
-feedback systems (Ghose, *Internet Exchanges for Used Goods*, MIS Quarterly),
-which is why the mechanism here is structured product diagnostics rather than
-more review stars.
-
-So a `refurbished` listing must publish a condition grade from a fixed,
-platform-defined scale — `like-new`, `excellent`, `good`, `fair`, `for-parts` —
-and may also report warranty term, battery health, a masked serial and the
-wear in writing. A `new` listing has no wear to disclose, so the grade does not
-apply and the create controllers strip `condition`, `conditionNotes` and
-`batteryHealth` from it.
-
-The scale lives in **one** place, `Frontend/src/static/refurbished.js`, which
-drives the seller form, the cards, the product page, the listing filters and
-the FAQ. Keeping it single-sourced is what stops the scale a shopper is shown
-from drifting away from the vocabulary the API enforces.
-
-**Seller verification** is the platform's own half of that bargain: a grade
-only means something if the shop behind it has been checked. Shops carry a
-`verificationStatus` (`pending` / `verified` / `rejected`), default `pending`,
-granted by an admin through `PUT /api/v2/shop/verify-seller/:id`. A shop can
-list while pending; it just does not wear the badge.
-
 ## Architecture notes
 
 **Auth** uses httpOnly cookies (`token` for customers, `seller_token` for
@@ -56,11 +24,6 @@ If that middleware is ever unmounted, Express returns HTML error pages, the
 frontend reads `undefined` for the message, and the UI shows blank toasts —
 which looks to users like buttons that do nothing. On the client, always read
 errors through `Frontend/src/utils/apiError.js`.
-
-**Public shop data.** `GET /shop/get-shop-info/:id` is unauthenticated, so it
-selects only the fields a shopper needs. It previously returned the whole
-document, which exposed the seller's email, phone, zip code, available balance,
-withdraw method and full transaction history to anyone with a shop id.
 
 **Uploads** go to Cloudinary. Multer is configured with `memoryStorage`, so
 handlers receive `file.buffer` and **not** `file.path`; use the `uploadSingle` /

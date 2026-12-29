@@ -4,7 +4,6 @@ import {
   AiFillHeart,
   AiOutlineEye,
   AiOutlineHeart,
-  AiOutlineSafetyCertificate,
   AiOutlineShoppingCart,
 } from "react-icons/ai";
 import { useSelector } from "react-redux";
@@ -17,13 +16,6 @@ import {
 } from "../../../redux/actions/wishlist.js";
 import { addToCart } from "../../../redux/actions/cart.js";
 import Ratings from "../../ProductDetails/Ratings.jsx";
-import { cx } from "../../ui/index.jsx";
-import {
-  conditionGrade,
-  listingTypeMeta,
-  requiresGrading,
-  warrantyLabel,
-} from "../../../static/refurbished";
 import {
   discountPercent,
   formatPrice,
@@ -57,19 +49,6 @@ const ProductCard = ({ data, isEvent }) => {
   const rating = safeRating(data.ratings);
   const reviewCount = Array.isArray(data.reviews) ? data.reviews.length : 0;
   const saving = discountPercent(data.originalPrice, data.discountPrice);
-
-  // Refurbished disclosure. Both are absent on pre-grading listings, so each
-  // is rendered only when the seller actually supplied it — an "ungraded" or
-  // "no warranty" chip on a card is noise, not information.
-  const grade = conditionGrade(data.condition);
-  // Absent server-side means `new`, so mixed inventory still reads clearly:
-  // a graded listing shows its grade, new stock says so outright.
-  const listingType = data.listingType || "new";
-  const listing = listingTypeMeta(listingType);
-  const showNewChip = !requiresGrading(listingType);
-  const warrantyMonths = Number(data.warrantyMonths);
-  const hasWarranty = Number.isFinite(warrantyMonths) && warrantyMonths > 0;
-
   const detailHref = isEvent
     ? `/product/${productId}?isEvents=true`
     : `/product/${productId}`;
@@ -175,54 +154,6 @@ const ProductCard = ({ data, isEvent }) => {
             <span className="text-[12px] font-medium text-ink-400">
               {data.shop?.name || "Marketplace seller"}
             </span>
-          )}
-
-          {/* Condition / warranty chips. Sits under the shop name rather than
-              over the image so it never fights the discount badge (left-3
-              top-3) or the hover quick actions (right-2.5 top-2.5). */}
-          {(grade || showNewChip || hasWarranty) && (
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              {showNewChip && (
-                <span
-                  title={listing.description}
-                  className={cx(
-                    "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset",
-                    listing.badgeClass,
-                  )}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cx("h-1.5 w-1.5 rounded-full", listing.dotClass)}
-                  />
-                  {listing.label}
-                </span>
-              )}
-
-              {grade && (
-                <span
-                  title={grade.description}
-                  className={cx(
-                    "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset",
-                    grade.badgeClass,
-                  )}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cx("h-1.5 w-1.5 rounded-full", grade.dotClass)}
-                  />
-                  <span className="sr-only">Condition: </span>
-                  {grade.label}
-                  <span className="font-bold opacity-60">{grade.short}</span>
-                </span>
-              )}
-
-              {hasWarranty && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-ink-100 px-2 py-0.5 text-[11px] font-medium text-ink-600">
-                  <AiOutlineSafetyCertificate size={12} aria-hidden="true" />
-                  {warrantyLabel(warrantyMonths)}
-                </span>
-              )}
-            </div>
           )}
 
           <h3 className="mt-1.5 text-[15px] font-semibold leading-snug text-ink-900">

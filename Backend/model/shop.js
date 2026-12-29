@@ -38,32 +38,6 @@ const shopSchema = new mongoose.Schema({
     type : String,
     default : "seller"
   },
-
-  /* ------------------------------------------------------------------
-   * Refurbisher verification.
-   *
-   * On a marketplace for used devices the platform's own contribution to
-   * trust is vetting who may sell: a grade only means something if the
-   * person giving it has been checked. A shop starts `pending` — it can
-   * list, but it does not carry the Verified Refurbisher badge until an
-   * admin reviews it, so the badge is never just a signup side effect.
-   * ---------------------------------------------------------------- */
-  verificationStatus : {
-    type : String,
-    enum : {
-      values : ["pending", "verified", "rejected"],
-      message : "{VALUE} is not a valid verification status",
-    },
-    default : "pending",
-  },
-  verifiedAt : {
-    type : Date,
-  },
-  verificationNote : {
-    type : String,
-    trim : true,
-    maxLength : [300, "Verification note cannot exceed 300 characters"],
-  },
   avatar: {
     // Not required: signup allows skipping the avatar, in which case the
     // controller stores an empty object. required:true rejected those.

@@ -22,134 +22,244 @@ export const navItems = [
     },
   ];
   
-  /* ------------------------------------------------------------------
-   * Category taxonomy.
-   *
-   * This is a single-niche store: refurbished consumer electronics, and
-   * nothing else. Every department is a device class, and a listing in any
-   * of them may be graded against the published condition scale in
-   * `src/static/refurbished.js`.
-   *
-   * `group` is kept on every entry even though they all share one value,
-   * because the category selects and the home page group by it. Icons are
-   * inline SVG using `currentColor`: the tiles used to hotlink CDN images,
-   * which 404'd and rendered as broken pictures.
-   *
-   * Shape: `{ id, title, group, subTitle, icon }`.
-   * ---------------------------------------------------------------- */
-
-  export const categoriesData = [
+  // branding data
+  export const brandingData = [
     {
       id: 1,
-      title: "Smartphones",
-      group: "Refurbished devices",
-      subTitle: "Graded, battery-tested handsets",
+      title: "Free Shipping",
+      Description: "From all orders over 100$",
       icon: (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="7" y="2.5" width="10" height="19" rx="2.5" />
-          <path d="M10.5 5.5h3M11 18.5h2" />
+        <svg
+          width="36"
+          height="36"
+          viewBox="0 0 36 36"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M1 1H5.63636V24.1818H35"
+            stroke="#FFBB38"
+            strokeWidth="2"
+            strokeMiterlimit="10"
+            strokeLinecap="square"
+          ></path>
+          <path
+            d="M8.72763 35.0002C10.4347 35.0002 11.8185 33.6163 11.8185 31.9093C11.8185 30.2022 10.4347 28.8184 8.72763 28.8184C7.02057 28.8184 5.63672 30.2022 5.63672 31.9093C5.63672 33.6163 7.02057 35.0002 8.72763 35.0002Z"
+            stroke="#FFBB38"
+            strokeWidth="2"
+            strokeMiterlimit="10"
+            strokeLinecap="square"
+          ></path>
+          <path
+            d="M31.9073 35.0002C33.6144 35.0002 34.9982 33.6163 34.9982 31.9093C34.9982 30.2022 33.6144 28.8184 31.9073 28.8184C30.2003 28.8184 28.8164 30.2022 28.8164 31.9093C28.8164 33.6163 30.2003 35.0002 31.9073 35.0002Z"
+            stroke="#FFBB38"
+            strokeWidth="2"
+            strokeMiterlimit="10"
+            strokeLinecap="square"
+          ></path>
+          <path
+            d="M34.9982 1H11.8164V18H34.9982V1Z"
+            stroke="#FFBB38"
+            strokeWidth="2"
+            strokeMiterlimit="10"
+            strokeLinecap="square"
+          ></path>
+          <path
+            d="M11.8164 7.18164H34.9982"
+            stroke="#FFBB38"
+            strokeWidth="2"
+            strokeMiterlimit="10"
+            strokeLinecap="square"
+          ></path>
         </svg>
       ),
     },
     {
       id: 2,
-      title: "Laptops",
-      group: "Refurbished devices",
-      subTitle: "Business and consumer notebooks",
+      title: "Daily Surprise Offers",
+      Description: "Save up to 25% off",
       icon: (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="4" y="5" width="16" height="10.5" rx="1.5" />
-          <path d="M2.5 19h19" />
-        </svg>
-      ),
-    },
-    {
-      id: 3,
-      title: "Tablets",
-      group: "Refurbished devices",
-      subTitle: "Tablets and e-readers",
-      icon: (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="5" y="3" width="14" height="18" rx="2" />
-          <path d="M11 17.5h2" />
+        <svg
+          width="32"
+          height="34"
+          viewBox="0 0 32 34"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M31 17.4502C31 25.7002 24.25 32.4502 16 32.4502C7.75 32.4502 1 25.7002 1 17.4502C1 9.2002 7.75 2.4502 16 2.4502C21.85 2.4502 26.95 5.7502 29.35 10.7002"
+            stroke="#FFBB38"
+            strokeWidth="2"
+            strokeMiterlimit="10"
+          ></path>
+          <path
+            d="M30.7 2L29.5 10.85L20.5 9.65"
+            stroke="#FFBB38"
+            strokeWidth="2"
+            strokeMiterlimit="10"
+            strokeLinecap="square"
+          ></path>
         </svg>
       ),
     },
     {
       id: 4,
-      title: "Desktops & Monitors",
-      group: "Refurbished devices",
-      subTitle: "Towers, all-in-ones, displays",
+      title: "Affortable Prices",
+      Description: "Get Factory direct price",
       icon: (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="2.5" y="4" width="19" height="12" rx="1.8" />
-          <path d="M9 20h6M12 16v4" />
+        <svg
+          width="32"
+          height="35"
+          viewBox="0 0 32 35"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M7 13H5.5C2.95 13 1 11.05 1 8.5V1H7"
+            stroke="#FFBB38"
+            strokeWidth="2"
+            strokeMiterlimit="10"
+          ></path>
+          <path
+            d="M25 13H26.5C29.05 13 31 11.05 31 8.5V1H25"
+            stroke="#FFBB38"
+            strokeWidth="2"
+            strokeMiterlimit="10"
+          ></path>
+          <path
+            d="M16 28V22"
+            stroke="#FFBB38"
+            strokeWidth="2"
+            strokeMiterlimit="10"
+          ></path>
+          <path
+            d="M16 22C11.05 22 7 17.95 7 13V1H25V13C25 17.95 20.95 22 16 22Z"
+            stroke="#FFBB38"
+            strokeWidth="2"
+            strokeMiterlimit="10"
+            strokeLinecap="square"
+          ></path>
+          <path
+            d="M25 34H7C7 30.7 9.7 28 13 28H19C22.3 28 25 30.7 25 34Z"
+            stroke="#FFBB38"
+            strokeWidth="2"
+            strokeMiterlimit="10"
+            strokeLinecap="square"
+          ></path>
         </svg>
       ),
     },
     {
       id: 5,
-      title: "Gaming Consoles",
-      group: "Refurbished devices",
-      subTitle: "Consoles, controllers, handhelds",
+      title: "Secure Payments",
+      Description: "100% protected payments",
       icon: (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M7.5 7h9a5 5 0 0 1 4.6 7l-1 2.4a2 2 0 0 1-3.4.5L15 15H9l-1.7 1.9a2 2 0 0 1-3.4-.5l-1-2.4A5 5 0 0 1 7.5 7Z" />
-          <path d="M8 10.5v2M7 11.5h2M15.5 11h.01M17.5 12.5h.01" />
-        </svg>
-      ),
-    },
-    {
-      id: 6,
-      title: "Cameras",
-      group: "Refurbished devices",
-      subTitle: "Mirrorless, DSLR and lenses",
-      icon: (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M3 8.5h3l1.5-2.5h9L18 8.5h3a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z" />
-          <circle cx="12" cy="13.5" r="3.2" />
-        </svg>
-      ),
-    },
-    {
-      id: 7,
-      title: "Audio & Headphones",
-      group: "Refurbished devices",
-      subTitle: "Headphones, earbuds, speakers",
-      icon: (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M4 15v-2a8 8 0 0 1 16 0v2" />
-          <rect x="2.5" y="14" width="4.5" height="6.5" rx="2" />
-          <rect x="17" y="14" width="4.5" height="6.5" rx="2" />
-        </svg>
-      ),
-    },
-    {
-      id: 8,
-      title: "Wearables",
-      group: "Refurbished devices",
-      subTitle: "Smartwatches and fitness bands",
-      icon: (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="7.5" y="7" width="9" height="10" rx="2.5" />
-          <path d="M9.5 7V4.5h5V7M9.5 17v2.5h5V17" />
-        </svg>
-      ),
-    },
-    {
-      id: 9,
-      title: "Parts & Accessories",
-      group: "Refurbished devices",
-      subTitle: "Batteries, chargers, spares",
-      icon: (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M14.7 6.3a4 4 0 0 1 5 5l-8.2 8.2a2.5 2.5 0 0 1-3.6-3.6Z" />
-          <path d="M6.5 3.5 9 6M3.5 6.5 6 9" />
+        <svg
+          width="32"
+          height="38"
+          viewBox="0 0 32 38"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path
+            d="M22.6654 18.667H9.33203V27.0003H22.6654V18.667Z"
+            stroke="#FFBB38"
+            strokeWidth="2"
+            strokeMiterlimit="10"
+            strokeLinecap="square"
+          ></path>
+          <path
+            d="M12.668 18.6663V13.6663C12.668 11.833 14.168 10.333 16.0013 10.333C17.8346 10.333 19.3346 11.833 19.3346 13.6663V18.6663"
+            stroke="#FFBB38"
+            strokeWidth="2"
+            strokeMiterlimit="10"
+            strokeLinecap="square"
+          ></path>
+          <path
+            d="M31 22C31 30.3333 24.3333 37 16 37C7.66667 37 1 30.3333 1 22V5.33333L16 2L31 5.33333V22Z"
+            stroke="#FFBB38"
+            strokeWidth="2"
+            strokeMiterlimit="10"
+            strokeLinecap="square"
+          ></path>
         </svg>
       ),
     },
   ];
-
+  
+  // categories data
+  export const categoriesData = [
+    {
+      id: 1,
+      title: "Computers and Laptops",
+      subTitle: "",
+      image_Url:
+        "https://cdn.shopify.com/s/files/1/1706/9177/products/NEWAppleMacbookProwithM1ProChip14InchLaptop2021ModelMKGQ3LL_A_16GB_1TBSSD_custommacbd.jpg?v=1659592838",
+    },
+    {
+      id: 2,
+      title: "cosmetics and body care",
+      subTitle: "",
+      image_Url:
+        "https://indian-retailer.s3.ap-south-1.amazonaws.com/s3fs-public/2021-07/kosme1.png",
+    },
+    {
+      id: 3,
+      title: "Accesories",
+      subTitle: "",
+      image_Url:
+        "https://img.freepik.com/free-vector/ordering-goods-online-internet-store-online-shopping-niche-e-commerce-website-mother-buying-babies-clothes-footwear-toys-infant-accessories_335657-2345.jpg?w=2000",
+    },
+    {
+      id: 4,
+      title: "Cloths",
+      subTitle: "",
+      image_Url:
+        "https://www.shift4shop.com/2015/images/industries/clothing/clothing-apparel.png",
+    },
+    {
+      id: 5,
+      title: "Shoes",
+      subTitle: "",
+      image_Url:
+        "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQvBQPQMVNRd6TtDkGs2dCri0Y-rxKkFOiEWw&usqp=CAU",
+    },
+    {
+      id: 6,
+      title: "Gifts",
+      subTitle: "",
+      image_Url:
+        "https://securecdn.pymnts.com/wp-content/uploads/2014/11/Gifts-Photo-700x489.jpg",
+    },
+    {
+      id: 7,
+      title: "Pet Care",
+      subTitle: "",
+      image_Url: "https://cdn.openpr.com/T/c/Tc15444071_g.jpg",
+    },
+    {
+      id: 8,
+      title: "Mobile and Tablets",
+      subTitle: "",
+      image_Url:
+        "https://st-troy.mncdn.com/mnresize/1500/1500/Content/media/ProductImg/original/mpwp3tua-apple-iphone-14-256gb-mavi-mpwp3tua-637986832343472449.jpg",
+    },
+    {
+      id: 9,
+      title: "Music and Gaming",
+      subTitle: "",
+      image_Url:
+        "https://static.vecteezy.com/system/resources/previews/011/996/555/original/3d-black-headphone-illustration-ecommerce-icon-png.png",
+    },
+    {
+      id: 10,
+      title: "Others",
+      subTitle: "",
+      image_Url:
+        "https://searchspring.com/wp-content/uploads/2022/10/Hero-Image-Platform-Others-2.png",
+    },
+  ];
+  
   // product Data
   /**
    * DEPRECATED fixture data.
@@ -162,34 +272,32 @@ export const navItems = [
    */
   export const productData = [];
 
-  /* Footer navigation. Every `link` below is a path declared in
-   * `src/App.jsx` — nothing here points at a route that does not exist. */
   export const footerProductLinks = [
     {
-      name: "All refurbished devices",
+      name: "All products",
       link: "/products",
     },
     {
-      name: "Best selling devices",
+      name: "Best selling",
       link: "/best-selling",
     },
     {
-      name: "Deals and events",
+      name: "Live events",
       link: "/events",
     },
     {
-      name: "Condition grades explained",
-      link: "/faq",
+      name: "Browse categories",
+      link: "/products",
     },
   ];
 
   export const footercompanyLinks = [
     {
-      name: "Apply as a refurbisher",
+      name: "Create a shop",
       link: "/shop-create",
     },
     {
-      name: "Refurbisher sign in",
+      name: "Seller login",
       link: "/shop-login",
     },
     {
@@ -197,26 +305,26 @@ export const navItems = [
       link: "/shop-login",
     },
     {
-      name: "Create a buyer account",
+      name: "Create an account",
       link: "/sign-up",
     },
   ];
 
   export const footerSupportLinks = [
     {
-      name: "FAQs and grading scale",
+      name: "FAQ",
       link: "/faq",
     },
     {
-      name: "Your orders",
+      name: "My account",
       link: "/profile",
     },
     {
-      name: "Warranty and refund requests",
-      link: "/profile",
+      name: "My cart",
+      link: "/checkout",
     },
     {
-      name: "Message a seller",
+      name: "Messages",
       link: "/inbox",
     },
     {

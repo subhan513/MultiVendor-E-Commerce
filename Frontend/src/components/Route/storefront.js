@@ -7,13 +7,6 @@
  * returns a usable fallback instead.
  */
 import { useEffect, useRef, useState } from "react";
-import {
-  CONDITION_GRADES,
-  CONDITION_VALUES,
-  LISTING_TYPE_FILTER_OPTIONS,
-} from "../../static/refurbished";
-
-export { LISTING_TYPE_FILTER_OPTIONS };
 
 /* ----------------------------------------------------------- currency */
 
@@ -185,29 +178,7 @@ export const SORT_OPTIONS = [
   { value: "newest", label: "Newest arrivals" },
   { value: "best-selling", label: "Best selling" },
   { value: "discount", label: "Biggest discount" },
-  { value: "condition", label: "Best condition first" },
-  { value: "warranty", label: "Longest warranty" },
 ];
-
-/** Condition options for the listing toolbar, best-first plus an "any". */
-export const CONDITION_FILTER_OPTIONS = [
-  { value: "", label: "Any condition" },
-  ...CONDITION_GRADES.map((grade) => ({
-    value: grade.value,
-    label: `${grade.label} (${grade.short})`,
-  })),
-];
-
-/** Position of a grade on the published scale; unknown grades sort last. */
-const conditionRank = (product) => {
-  const index = CONDITION_VALUES.indexOf(product?.condition);
-  return index === -1 ? CONDITION_VALUES.length : index;
-};
-
-const warrantyOf = (product) => {
-  const months = Number(product?.warrantyMonths);
-  return Number.isFinite(months) && months > 0 ? months : 0;
-};
 
 const priceOf = (product) =>
   Number(product?.discountPrice ?? product?.originalPrice) || 0;
@@ -216,10 +187,7 @@ const priceOf = (product) =>
  * Filters and sorts a product list. Pure, and never mutates the redux-owned
  * array, so every listing page behaves the same way.
  */
-export const applyProductFilters = (
-  products,
-  { search, category, sort, condition, warrantyOnly, listingType },
-) => {
+export const applyProductFilters = (products, { search, category, sort }) => {
   let list = Array.isArray(products) ? products.filter(Boolean) : [];
 
   if (category) {
@@ -229,35 +197,10 @@ export const applyProductFilters = (
     );
   }
 
-  // Condition and warranty are the two disclosures a refurbished buyer
-  // actually shops on, so they filter alongside category rather than being
-  // buried in the product page.
-  // Listings default to `new` server-side, so an absent value is "new" here
-  // too — otherwise filtering for brand-new stock would hide every product
-  // created before listing types existed.
-  if (listingType) {
-    list = list.filter(
-      (item) => (item?.listingType || "new") === listingType,
-    );
-  }
-
-  if (condition) {
-    list = list.filter((item) => item?.condition === condition);
-  }
-
-  if (warrantyOnly) {
-    list = list.filter((item) => warrantyOf(item) > 0);
-  }
-
   if (search?.trim()) {
     const needle = search.trim().toLowerCase();
     list = list.filter((item) => {
-      const haystack = [
-        item?.name,
-        item?.category,
-        item?.shop?.name,
-        item?.tags,
-      ]
+      const haystack = [item?.name, item?.category, item?.shop?.name]
         .filter((value) => typeof value === "string")
         .join(" ")
         .toLowerCase();
@@ -293,12 +236,6 @@ export const applyProductFilters = (
           discountPercent(b?.originalPrice, b?.discountPrice) -
           discountPercent(a?.originalPrice, a?.discountPrice),
       );
-      break;
-    case "condition":
-      sorted.sort((a, b) => conditionRank(a) - conditionRank(b));
-      break;
-    case "warranty":
-      sorted.sort((a, b) => warrantyOf(b) - warrantyOf(a));
       break;
     default:
       break;

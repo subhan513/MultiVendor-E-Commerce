@@ -288,75 +288,18 @@ router.get(
   }),
 );
 
-// PUBLIC SHOP PROFILE
-// This used to return the whole document, which meant an unauthenticated
-// caller received the seller's email, phone, zip code, available balance,
-// withdraw method and full transaction history. Only the fields a shopper
-// needs to judge a storefront are selected now.
-const PUBLIC_SHOP_FIELDS =
-  "name description address avatar createdAt verificationStatus verifiedAt";
-
 router.get(
   "/get-shop-info/:id",
   catchAsyncErrors(async (req, res, next) => {
-    const shop = await Shop.findById(req.params.id).select(PUBLIC_SHOP_FIELDS);
-
-    // findById resolves to null for an unknown id, which used to be sent as
-    // a 200 with `shop: null` and left the page in a loading-forever state.
-    if (!shop) {
-      return next(new ErrorHandler("No shop found with this id", 404));
+    try {
+      const shop = await Shop.findById(req.params.id);
+      res.status(200).json({
+        success: true,
+        shop,
+      });
+    } catch (error) {
+      return next(new ErrorHandler("Somthing Went Wrong", 500));
     }
-
-    res.status(200).json({
-      success: true,
-      shop,
-    });
-  }),
-);
-
-// VERIFY / REJECT A REFURBISHER — admin only.
-// The Verified Refurbisher badge is the platform's own contribution to trust,
-// so it has to be granted by a human review rather than earned by signing up.
-router.put(
-  "/verify-seller/:id",
-  isAuthenticated,
-  isAdmin("Admin"),
-  catchAsyncErrors(async (req, res, next) => {
-    const { verificationStatus, verificationNote } = req.body;
-    const allowed = ["pending", "verified", "rejected"];
-
-    if (!allowed.includes(verificationStatus)) {
-      return next(
-        new ErrorHandler(
-          `verificationStatus must be one of: ${allowed.join(", ")}`,
-          400,
-        ),
-      );
-    }
-
-    const shop = await Shop.findById(req.params.id);
-    if (!shop) {
-      return next(new ErrorHandler("No seller found with this id", 404));
-    }
-
-    shop.verificationStatus = verificationStatus;
-    shop.verifiedAt = verificationStatus === "verified" ? new Date() : undefined;
-    if (typeof verificationNote === "string") {
-      shop.verificationNote = verificationNote.trim();
-    }
-
-    await shop.save({ validateModifiedOnly: true });
-
-    res.status(200).json({
-      success: true,
-      message: `Seller marked as ${verificationStatus}`,
-      shop: {
-        _id: shop._id,
-        verificationStatus: shop.verificationStatus,
-        verifiedAt: shop.verifiedAt,
-        verificationNote: shop.verificationNote,
-      },
-    });
   }),
 );
 
