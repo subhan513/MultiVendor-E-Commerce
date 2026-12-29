@@ -8,6 +8,7 @@ import {
   Skeleton,
   EmptyState,
 } from "../ui/index.jsx";
+import { catalogueProducts } from "../Route/storefront";
 
 const TimerIcon = () => (
   <svg viewBox="0 0 24 24" width="28" height="28" fill="none" aria-hidden="true">
@@ -36,7 +37,9 @@ const TimerIcon = () => (
 const Events = () => {
   const { allevents, eventLoading } = useSelector((state) => state.events);
 
-  const events = Array.isArray(allevents) ? allevents.filter(Boolean) : [];
+  // Events are products with a date window, so they are held to the same
+  // catalogue scope as the rest of the storefront.
+  const events = catalogueProducts(allevents);
   const isLoading = eventLoading !== false;
 
   return (

@@ -3,7 +3,7 @@ import { useSelector } from "react-redux";
 import styles from "../../../styles/styles";
 import { SectionHeading, Button } from "../../ui/index.jsx";
 import ProductGrid from "../ProductGrid.jsx";
-import { discountPercent, safeSold } from "../storefront";
+import { catalogueProducts, discountPercent, safeSold } from "../storefront";
 
 /**
  * Top five genuinely discounted listings, falling back to best sellers when
@@ -21,7 +21,7 @@ const BestDeals = () => {
   const { allProducts, loading } = useSelector((state) => state.product);
 
   const { data, hasDiscounts } = useMemo(() => {
-    const list = Array.isArray(allProducts) ? allProducts.filter(Boolean) : [];
+    const list = catalogueProducts(allProducts);
 
     const discounted = list
       .filter(

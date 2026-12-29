@@ -3,13 +3,14 @@ import { useSelector } from "react-redux";
 import styles from "../../styles/styles";
 import ProductGrid from "../../components/Route/ProductGrid.jsx";
 import { SectionHeading } from "../../components/ui/index.jsx";
+import { catalogueProducts } from "../../components/Route/storefront";
 
 /** Related products from the same category, excluding the one being viewed. */
 const Suggested = ({ data }) => {
   const { allProducts, loading } = useSelector((state) => state.product);
 
   const related = useMemo(() => {
-    const list = Array.isArray(allProducts) ? allProducts : [];
+    const list = catalogueProducts(allProducts);
     const category = String(data?.category ?? "").trim().toLowerCase();
     if (!category) return [];
     return list

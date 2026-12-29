@@ -3,7 +3,7 @@ import { useSelector } from "react-redux";
 import styles from "../../styles/styles";
 import { SectionHeading, Button } from "../ui/index.jsx";
 import ProductGrid from "../Route/ProductGrid.jsx";
-import { safeRating, safeSold } from "../Route/storefront";
+import { catalogueProducts, safeRating, safeSold } from "../Route/storefront";
 
 /**
  * The main catalogue shelf: the ten highest-rated live listings, ties broken by
@@ -19,7 +19,7 @@ const FeaturesProduct = () => {
   const { allProducts, loading } = useSelector((state) => state.product);
 
   const featured = useMemo(() => {
-    const list = Array.isArray(allProducts) ? allProducts.filter(Boolean) : [];
+    const list = catalogueProducts(allProducts);
     return [...list]
       .sort((a, b) => {
         const byRating = safeRating(b?.ratings) - safeRating(a?.ratings);

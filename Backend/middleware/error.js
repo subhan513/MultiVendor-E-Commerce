@@ -55,10 +55,12 @@ module.exports = (err, req, res, next) => {
   if (error.name === "MulterError") {
     const message =
       error.code === "LIMIT_FILE_SIZE"
-        ? "That file is too large. Please upload a smaller one."
-        : error.code === "LIMIT_UNEXPECTED_FILE"
-          ? `Unexpected file field "${error.field}"`
-          : "File upload failed. Please try again.";
+        ? "That image is too large. Images must stay under 4.2 MB in total for one upload."
+        : error.code === "LIMIT_FILE_COUNT"
+          ? "Too many images in one upload. Please send at most 8."
+          : error.code === "LIMIT_UNEXPECTED_FILE"
+            ? `Unexpected file field "${error.field}"`
+            : "File upload failed. Please try again.";
     error = new ErrorHandler(message, 400);
   }
 

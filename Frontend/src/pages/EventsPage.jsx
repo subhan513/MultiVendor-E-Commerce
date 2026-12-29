@@ -5,7 +5,7 @@ import Footer from "../components/Layout/Footer";
 import EventCard from "../components/Events/EventCard";
 import styles from "../styles/styles";
 import { Button, EmptyState, Skeleton } from "../components/ui/index.jsx";
-import { useNow } from "../components/Route/storefront";
+import { catalogueProducts, useNow } from "../components/Route/storefront";
 
 const FILTERS = [
   { value: "live", label: "Live now" },
@@ -37,10 +37,7 @@ const EventsPage = () => {
   const { allevents, eventLoading } = useSelector((state) => state.events);
   const [filter, setFilter] = useState("live");
 
-  const events = useMemo(
-    () => (Array.isArray(allevents) ? allevents.filter(Boolean) : []),
-    [allevents],
-  );
+  const events = useMemo(() => catalogueProducts(allevents), [allevents]);
 
   // One minute of granularity is plenty to decide "live" vs "ended".
   const now = useNow(30000);

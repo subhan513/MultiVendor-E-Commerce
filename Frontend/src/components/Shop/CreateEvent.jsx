@@ -15,7 +15,7 @@ import {
 import { createevent } from "../../redux/actions/event";
 import { Button, Card, Input, Select, Textarea, cx } from "../ui";
 import { ImageDropzone } from "./ImagePicker";
-import { useImagePicker } from "./useImagePicker";
+import { useImagePicker, UPLOAD_LIMIT_HINT } from "./useImagePicker";
 
 const FormSection = ({ title, description, children }) => (
   <Card className="p-5 sm:p-6">
@@ -50,6 +50,7 @@ const CreateEvent = () => {
     clearImages,
     imageError,
     setImageError,
+    preparing,
   } = useImagePicker();
 
   const [values, setValues] = useState({
@@ -473,7 +474,7 @@ const CreateEvent = () => {
 
       <FormSection
         title="Images"
-        description="JPG, PNG, WEBP or GIF. Up to 5 MB each — the first image is used as the thumbnail."
+        description={UPLOAD_LIMIT_HINT}
       >
         <ImageDropzone
           inputId="event-images"
@@ -481,6 +482,7 @@ const CreateEvent = () => {
           onAdd={addFiles}
           onRemove={removeImage}
           error={imageError}
+          preparing={preparing}
           icon={<AiOutlinePlusCircle size={26} />}
         />
       </FormSection>
@@ -489,8 +491,8 @@ const CreateEvent = () => {
         <Button variant="secondary" to="/dashboard-events" disabled={submitting}>
           Cancel
         </Button>
-        <Button type="submit" loading={submitting}>
-          Create event
+        <Button type="submit" loading={submitting} disabled={preparing}>
+          {preparing ? "Resizing images…" : "Create event"}
         </Button>
       </div>
     </form>

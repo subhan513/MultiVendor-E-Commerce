@@ -16,7 +16,7 @@ import {
 import { createProduct } from "../../redux/actions/product";
 import { Button, Card, Input, Select, Textarea, cx } from "../ui";
 import { ImageDropzone } from "./ImagePicker";
-import { useImagePicker } from "./useImagePicker";
+import { useImagePicker, UPLOAD_LIMIT_HINT } from "./useImagePicker";
 
 const FormSection = ({ title, description, children }) => (
   <Card className="p-5 sm:p-6">
@@ -53,6 +53,7 @@ const CreateProduct = () => {
     clearImages,
     imageError,
     setImageError,
+    preparing,
   } = useImagePicker();
 
   const [values, setValues] = useState({
@@ -520,7 +521,7 @@ const CreateProduct = () => {
 
       <FormSection
         title="Images"
-        description="JPG, PNG, WEBP or GIF. Up to 5 MB each — the first image is used as the thumbnail."
+        description={UPLOAD_LIMIT_HINT}
       >
         <ImageDropzone
           inputId="product-images"
@@ -528,6 +529,7 @@ const CreateProduct = () => {
           onAdd={addFiles}
           onRemove={removeImage}
           error={imageError}
+          preparing={preparing}
           icon={<AiOutlinePlusCircle size={26} />}
         />
       </FormSection>
@@ -540,8 +542,8 @@ const CreateProduct = () => {
         >
           Cancel
         </Button>
-        <Button type="submit" loading={submitting}>
-          Create product
+        <Button type="submit" loading={submitting} disabled={preparing}>
+          {preparing ? "Resizing images…" : "Create product"}
         </Button>
       </div>
     </form>

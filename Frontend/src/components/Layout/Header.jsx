@@ -13,6 +13,7 @@ import { RxCross1 } from "react-icons/rx";
 
 import styles from "../../styles/styles";
 import { categoriesData } from "../../static/data.jsx";
+import { catalogueProducts } from "../Route/storefront";
 import DropDownData from "./DropDownData.jsx";
 import Navbar from "./Navbar.jsx";
 import Cart from "../../Cart/Cart.jsx";
@@ -50,7 +51,7 @@ const Header = ({ activeHeading }) => {
     const query = searchTerm.trim().toLowerCase();
     if (!query) return [];
 
-    return (allProducts || [])
+    return catalogueProducts(allProducts)
       .filter((product) => product?.name?.toLowerCase().includes(query))
       .slice(0, 6);
   }, [searchTerm, allProducts]);

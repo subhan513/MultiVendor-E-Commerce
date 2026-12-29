@@ -29,6 +29,7 @@ import {
 } from "react-icons/fi";
 
 import { Button, Card, Input, PasswordToggle, cx } from "../ui";
+import { AVATAR_LIMIT_LABEL, MAX_UPLOAD_BYTES } from "../Shop/useImagePicker";
 import { server } from "../../server";
 import { getApiErrorMessage } from "../../utils/apiError";
 import { loadUser } from "../../redux/actions/user";
@@ -82,7 +83,11 @@ export const compactErrors = (candidate) =>
  * Avatar upload
  * ================================================================== */
 
-export const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
+/**
+ * One avatar still travels in the same serverless request body as the rest of
+ * the sign-up form, so it is held to the same ceiling as a product upload.
+ */
+export const MAX_AVATAR_BYTES = MAX_UPLOAD_BYTES;
 
 /**
  * Owns the selected file, a single object URL for the preview and the
@@ -124,7 +129,9 @@ export const useAvatarUpload = () => {
     if (picked.size > MAX_AVATAR_BYTES) {
       setFile(null);
       swapPreview("");
-      setError("That image is over 5 MB. Please choose a smaller one.");
+      setError(
+        `That image is over ${AVATAR_LIMIT_LABEL}. Please choose a smaller one.`,
+      );
       return;
     }
     setError("");
@@ -154,7 +161,7 @@ export const AvatarPicker = ({
   id = "avatar-input",
   name = "file",
   label = "Profile photo",
-  hint = "PNG, JPG, WebP or GIF · up to 5 MB",
+  hint = `PNG, JPG, WebP or GIF · up to ${AVATAR_LIMIT_LABEL}`,
   preview,
   fileName,
   error,

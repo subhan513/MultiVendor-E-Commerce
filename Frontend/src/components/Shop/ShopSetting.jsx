@@ -8,7 +8,7 @@ import { loadSeller } from "../../redux/actions/user";
 import { getApiErrorMessage } from "../../utils/apiError";
 import { Button, Card, Input, Skeleton, Textarea } from "../ui";
 import { Avatar } from "./dashboardUi";
-import { MAX_IMAGE_BYTES } from "./useImagePicker";
+import { AVATAR_LIMIT_LABEL, MAX_IMAGE_BYTES } from "./useImagePicker";
 
 const FormSection = ({ title, description, children }) => (
   <Card className="p-5 sm:p-6">
@@ -73,7 +73,9 @@ const ShopSetting = () => {
       return;
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      toast.error("That image is larger than 5 MB. Please pick a smaller one.");
+      toast.error(
+        `That image is larger than ${AVATAR_LIMIT_LABEL}. Please pick a smaller one.`,
+      );
       return;
     }
 
@@ -205,7 +207,7 @@ const ShopSetting = () => {
             <p className="text-xs text-ink-400 mt-2">
               {uploading
                 ? "Uploading your new photo…"
-                : "Square images work best. Up to 5 MB."}
+                : `Square images work best. Up to ${AVATAR_LIMIT_LABEL}.`}
             </p>
           </div>
         </div>

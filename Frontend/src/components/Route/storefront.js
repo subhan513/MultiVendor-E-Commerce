@@ -12,8 +12,36 @@ import {
   CONDITION_VALUES,
   LISTING_TYPE_FILTER_OPTIONS,
 } from "../../static/refurbished";
+import { categoriesData } from "../../static/data";
 
 export { LISTING_TYPE_FILTER_OPTIONS };
+
+/* --------------------------------------------------------- catalogue scope */
+
+/**
+ * This marketplace carries one thing: refurbished consumer electronics.
+ * `categoriesData` is the whole catalogue, so a product filed under anything
+ * else does not belong on the storefront — it is a record from before the
+ * catalogue was narrowed, or a listing under a department no longer carried.
+ *
+ * Such records are hidden from the customer-facing surfaces rather than
+ * deleted: the seller still sees them in their own dashboard and can correct
+ * the category or remove them. Hiding is a display decision, not a data change,
+ * which is why this lives here and not in the reducer.
+ */
+const CATALOGUE_CATEGORIES = new Set(
+  categoriesData.map((department) => department.title.trim().toLowerCase()),
+);
+
+/** True when a product is filed under a department this marketplace carries. */
+export const inCatalogue = (product) =>
+  CATALOGUE_CATEGORIES.has(String(product?.category ?? "").trim().toLowerCase());
+
+/** Drops anything outside the catalogue. Never mutates the redux-owned array. */
+export const catalogueProducts = (products) =>
+  (Array.isArray(products) ? products : []).filter(
+    (product) => product && inCatalogue(product),
+  );
 
 /* ----------------------------------------------------------- currency */
 
@@ -220,7 +248,7 @@ export const applyProductFilters = (
   products,
   { search, category, sort, condition, warrantyOnly, listingType },
 ) => {
-  let list = Array.isArray(products) ? products.filter(Boolean) : [];
+  let list = catalogueProducts(products);
 
   if (category) {
     const needle = category.trim().toLowerCase();
