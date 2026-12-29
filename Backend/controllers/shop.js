@@ -1,146 +1,3 @@
-// const express = require("express");
-// const router = express.Router();
-// const jwt = require("jsonwebtoken");
-// const sendMail = require("../utils/sendMail");
-// const ShopToken = require("../middleware/sendToken.js");
-// const {
-//   isAuthenticated,
-//   isSellerAuthenticated,
-//   isAdmin,
-// } = require("../middleware/auth");
-// const { upload, cloudinary } = require("../cloudinary");
-// const Shop = require("../model/shop");
-// const catchAsyncErrors = require("../middleware/catchAsyncErrors");
-// const ErrorHandler = require("../utils/ErrorHandler");
-
-// const createActivationToken = (seller) => {
-//   return jwt.sign(seller, process.env.ACTIVATION_SECRET, {
-//     expiresIn: "5m",
-//   });
-// };
-// router.post("/shop-create", upload.single("avatar"), async (req, res, next) => {
-//   try {
-//     const { email } = req.body;
-//     const SellerEmail = await Shop.findOne({ email });
-//     if (SellerEmail) {
-//       return next(new ErrorHandler("User already exists", 400));
-//     }
-
-//     const fileUrl = req.file.path; // Cloudinary URL
-
-//     const seller = {
-//       name: req.body.name,
-//       email: req.body.email,
-//       password: req.body.password,
-//       avatar: fileUrl,
-//       address: req.body.address,
-//       phoneNumber: req.body.phoneNumber,
-//       zipCode: req.body.zipCode,
-//     };
-
-//     const activationtoken = createActivationToken(seller);
-
-//     const frontendUrl =
-//       process.env.FRONTEND_URL ||
-//       "https://multi-vendor-e-commerce-zrmx.vercel.app";
-//     const activationUrl = `${frontendUrl}/seller/activation/${activationtoken}`;
-//     try {
-//       await sendMail({
-//         email: seller.email,
-//         subject: "Activate your Shop",
-//         message: `hello ${seller.name}, Please click on link to activate your Shop : ${activationUrl}`,
-//       });
-//       res.status(201).json({
-//         success: true,
-//         message: `please check your email:- ${seller.email} to activate your Shop Account!`,
-//       });
-//     } catch (error) {
-//       return next(new ErrorHandler(error.message, 500));
-//     }
-//   } catch (error) {
-//     return next(new ErrorHandler(error.message, 400));
-//   }
-// });
-// // Update Shop Profile image
-
-// router.put(
-//   "/update-shop-profile",
-//   isSellerAuthenticated,
-//   upload.single("image"),
-//   catchAsyncErrors(async (req, res, next) => {
-//     try {
-//       const existingShop = await Shop.findById(req.seller._id);
-//       if (!existingShop) {
-//         return next(new ErrorHandler("Shop Not found", 400));
-//       }
-//       const fileUrl = req.file.path; // Cloudinary URL
-//       const shop = await Shop.findByIdAndUpdate(
-//         req.seller._id,
-//         {
-//           avatar: fileUrl,
-//         },
-//         { new: true },
-//       );
-//       res.status(200).json({
-//         success: true,
-//         shop,
-//         message: "Shop Profile Updated SuccessFully",
-//       });
-//     } catch (error) {
-//       return next(new ErrorHandler(error.message, 500));
-//     }
-//   }),
-// );
-
-// router.put(
-//   "/update-seller-info",
-//   isSellerAuthenticated,
-//   catchAsyncErrors(async (req, res, next) => {
-//     try {
-//       const { name, description, address, phoneNumber, zipCode } = req.body;
-
-//       const shop = await Shop.findOne(req.seller._id);
-
-//       if (!shop) {
-//         return next(new ErrorHandler("User not found", 400));
-//       }
-
-//       shop.name = name;
-//       shop.description = description;
-//       shop.address = address;
-//       shop.phoneNumber = phoneNumber;
-//       shop.zipCode = zipCode;
-
-//       await shop.save();
-
-//       res.status(201).json({
-//         success: true,
-//         shop,
-//       });
-//     } catch (error) {
-//       return next(new ErrorHandler(error.message, 500));
-//     }
-//   }),
-// );
-// router.delete(
-//   "/delete-seller/:id",
-//   isAuthenticated,
-//   isAdmin("Admin"),
-//   catchAsyncErrors(async (req, res, next) => {
-//     try {
-//       await Shop.findByIdAndDelete(req.params.id);
-//       res.status(201).json({
-//         success: true,
-//         message: "Shop is deleted SuccessFully",
-//       });
-//     } catch (error) {
-//       return next(new Errorhandler(error.message, 500));
-//     }
-//   }),
-// );
-
-
-// module.exports = router;
 const express = require("express");
 const router = express.Router();
 const jwt = require("jsonwebtoken");
@@ -151,6 +8,7 @@ const { isSellerAuthenticated, isAuthenticated, isAdmin } = require("../middlewa
 const { upload, uploadSingle, cloudinary } = require("../cloudinary");
 const Shop = require("../model/shop");
 const ErrorHandler = require("../utils/ErrorHandler");
+const { clearCookieOptions } = require("../utils/cookieOptions.js");
 
 const createActivationToken = (seller) => {
   return jwt.sign(seller, process.env.ACTIVATION_SECRET, {
@@ -184,11 +42,16 @@ router.post("/shop-create", upload.single("avatar"), async (req, res, next) => {
 
     await sendMail({
       email: seller.email,
-      subject: "Activate Shop",
-      message: url,
+      subject: "Activate your Shopo seller account",
+      message: `Hello ${seller.name || "there"}, click the link below to activate your shop:\n\n${url}\n\nThis link expires in 5 minutes.`,
     });
 
-    res.json({ success: true });
+    // The message field is required: the frontend toasts res.data.message, so
+    // omitting it renders an empty toast and the click looks like a no-op.
+    res.status(201).json({
+      success: true,
+      message: `Almost there! We sent an activation link to ${seller.email}. Open it to finish creating your shop.`,
+    });
   } catch (err) {
     next(new ErrorHandler(err.message, 400));
   }
@@ -210,7 +73,9 @@ router.post(
         newSeller;
       let seller = await Shop.findOne({ email });
       if (seller) {
-        return next(new ErrorHandler("Seller Already exists", 500));
+        return next(
+          new ErrorHandler("A shop with this email already exists", 409),
+        );
       }
       seller = await Shop.create({
         name,
@@ -223,7 +88,8 @@ router.post(
       });
       ShopToken(seller, 201, res);
     } catch (error) {
-      console.log(error);
+      // Previously this only logged, so the request never got a response.
+      next(new ErrorHandler(error.message, 400));
     }
   }),
 );
@@ -233,31 +99,30 @@ router.post("/shop-login", async (req, res, next) => {
   try {
     const { email, password } = req.body;
     if (!email || !password) {
-      return next(new ErrorHandler("Please Provide all the fields", 500));
+      return next(
+        new ErrorHandler("Please provide both an email and a password", 400),
+      );
     }
     const user = await Shop.findOne({ email }).select("+password");
     if (!user) {
-      return next(
-        new ErrorHandler("Shop is not registered with this email", 500),
-      );
+      return next(new ErrorHandler("Invalid email or password", 401));
     }
     const isValidPassword = await user.comparePassword(password);
     if (!isValidPassword) {
-      return next(new ErrorHandler("Password is Not Valid", 401));
+      return next(new ErrorHandler("Invalid email or password", 401));
     }
     ShopToken(user, 200, res);
-  } catch (error) { }
+  } catch (error) {
+    // An empty catch here used to swallow the error and never send a
+    // response, leaving the request hanging until the platform timed out.
+    next(new ErrorHandler(error.message, 500));
+  }
 });
 router.get(
   "/shop-logout",
   catchAsyncErrors(async (req, res, next) => {
     try {
-      res.cookie("seller_token", null, {
-        expires: new Date(Date.now()),
-        httpOnly: true,
-        sameSite: "none",
-        secure: true,
-      });
+      res.clearCookie("seller_token", clearCookieOptions());
       res.status(201).json({
         success: true,
         message: "Log out successful!",
@@ -276,11 +141,21 @@ router.put(
     try {
       const shop = await Shop.findById(req.seller._id);
 
-      if (shop.avatar?.public_id) {
-        await cloudinary.uploader.destroy(shop.avatar.public_id);
+      if (!shop) {
+        return next(new ErrorHandler("Shop not found", 404));
+      }
+
+      // uploadSingle reads file.buffer, so an absent upload threw a
+      // TypeError instead of reporting a missing file.
+      if (!req.file) {
+        return next(new ErrorHandler("Please choose an image to upload", 400));
       }
 
       const result = await uploadSingle(req.file, "shops");
+
+      // Only remove the previous image once the replacement has uploaded,
+      // otherwise a failed upload leaves the shop with no avatar at all.
+      const previousPublicId = shop.avatar?.public_id;
 
       shop.avatar = {
         url: result.secure_url,
@@ -289,7 +164,18 @@ router.put(
 
       await shop.save();
 
-      res.json({ success: true, shop });
+      if (previousPublicId) {
+        await cloudinary.uploader
+          .destroy(previousPublicId)
+          .catch((e) => console.error("Old avatar cleanup failed:", e.message));
+      }
+
+      res.status(200).json({
+        success: true,
+        message: "Shop profile updated",
+        shop,
+        seller: shop,
+      });
     } catch (err) {
       next(new ErrorHandler(err.message, 500));
     }
@@ -297,17 +183,33 @@ router.put(
 );
 
 // DELETE SHOP
-router.delete("/delete-seller/:id", async (req, res) => {
-  const shop = await Shop.findById(req.params.id);
+// This route previously had no auth middleware at all, so any anonymous
+// caller could permanently delete any seller account by id.
+router.delete(
+  "/delete-seller/:id",
+  isAuthenticated,
+  isAdmin("Admin"),
+  catchAsyncErrors(async (req, res, next) => {
+    const shop = await Shop.findById(req.params.id);
 
-  if (shop.avatar?.public_id) {
-    await cloudinary.uploader.destroy(shop.avatar.public_id);
-  }
+    // findById returns null for an unknown id, so the avatar lookup below
+    // used to throw a TypeError instead of reporting "not found".
+    if (!shop) {
+      return next(new ErrorHandler("No seller found with this id", 404));
+    }
 
-  await shop.deleteOne();
+    if (shop.avatar?.public_id) {
+      await cloudinary.uploader.destroy(shop.avatar.public_id);
+    }
 
-  res.json({ success: true });
-});
+    await shop.deleteOne();
+
+    res.status(200).json({
+      success: true,
+      message: "Seller deleted successfully",
+    });
+  }),
+);
 
 
 router.put(

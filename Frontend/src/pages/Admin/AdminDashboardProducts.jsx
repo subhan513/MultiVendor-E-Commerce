@@ -1,22 +1,11 @@
-import React from 'react'
-import AdminHeader from '../components/Layout/AdminHeader'
-import AdminSideBar from '../components/Admin/Layout/AdminSideBar'
+import React from "react";
+import AdminLayout from "../components/Admin/Layout/AdminLayout.jsx";
 import AllProducts from "../components/Admin/AllProducts.jsx";
 
-const AdminDashboardProducts = () => {
-  return (
-    <div>
-    <AdminHeader />
-    <div className="w-full flex">
-      <div className="flex items-start justify-between w-full">
-        <div className="w-[80px] md:w-[330px]">
-          <AdminSideBar active={5} />
-        </div>
-        <AllProducts />
-      </div>
-    </div>
-  </div>
-  )
-}
+const AdminDashboardProducts = () => (
+  <AdminLayout active={5} title="Products" subtitle="SUBProducts">
+    <AllProducts />
+  </AdminLayout>
+);
 
-export default AdminDashboardProducts
+export default AdminDashboardProducts;

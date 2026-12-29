@@ -6,17 +6,35 @@ const cors = require("cors");
 
 const app = express();
 const server = http.createServer(app);
+// No cookies or credentials cross this connection (the user id is supplied by
+// the client in "addUser"), so a permissive origin is safe here. Set
+// SOCKET_ALLOWED_ORIGIN to lock it down to a specific frontend host.
+const allowedOrigin = process.env.SOCKET_ALLOWED_ORIGIN || "*";
+
 const io = socketIO(server, {
   cors: {
-    origin: "*", // frontend ke liye allow
+    origin: allowedOrigin,
+    credentials: false,
   },
+  // Allow the polling fallback: some networks and proxies block raw websockets.
+  transports: ["websocket", "polling"],
+  pingTimeout: 25000,
 });
 
 app.use(cors());
 app.use(express.json());
 
 app.get("/", (req, res) => {
-  res.send("Hello World");
+  res.status(200).json({ success: true, message: "Socket server is running" });
+});
+
+// Platform health checks.
+app.get("/health", (req, res) => {
+  res.status(200).json({
+    success: true,
+    connectedUsers: users.length,
+    uptimeSeconds: Math.round(process.uptime()),
+  });
 });
 
 
@@ -42,10 +60,15 @@ const getUser = (receiverId) => {
 
 
 // ================= MESSAGES =================
-const messages = {}; // global store
+const messages = {}; // ephemeral per-receiver delivery buffer
+const MAX_BUFFERED_MESSAGES = 200;
+
+let messageSequence = 0;
 
 const createMessage = ({ senderId, reciverId, text, images }) => ({
-  id: Date.now(), // unique id
+  // Date.now() alone collides when two messages land in the same millisecond,
+  // which then makes "messageSeen" mark the wrong message.
+  id: `${Date.now()}-${++messageSequence}`,
   senderId,
   reciverId,
   text,
@@ -69,11 +92,17 @@ io.on("connection", (socket) => {
     const message = createMessage({ senderId, reciverId, text, images });
     const user = getUser(reciverId);
 
-    // store message
+    // This store is an ephemeral delivery buffer; the durable copy is written
+    // by the API. Cap it so a long-lived process cannot grow unbounded.
     if (!messages[reciverId]) {
-      messages[reciverId] = [message];
-    } else {
-      messages[reciverId].push(message);
+      messages[reciverId] = [];
+    }
+    messages[reciverId].push(message);
+    if (messages[reciverId].length > MAX_BUFFERED_MESSAGES) {
+      messages[reciverId].splice(
+        0,
+        messages[reciverId].length - MAX_BUFFERED_MESSAGES,
+      );
     }
 
     // send to receiver
@@ -112,6 +141,10 @@ io.on("connection", (socket) => {
       lastMessage,
       LastMessageId,
     });
+  });
+
+  socket.on("error", (err) => {
+    console.error("Socket error:", socket.id, err?.message);
   });
 
   // DISCONNECT

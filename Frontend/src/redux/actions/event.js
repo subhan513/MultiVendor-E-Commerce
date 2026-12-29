@@ -1,5 +1,6 @@
 import axios from "axios";
 import { server } from "../../server";
+import { getApiErrorMessage } from "../../utils/apiError";
 export const createevent = (newForm)=> async (dispatch) => {
   try{
     dispatch({
@@ -9,7 +10,11 @@ export const createevent = (newForm)=> async (dispatch) => {
     const config = {
       headers : {
         "Content-Type" : "multipart/form-data"
-      }
+      },
+      // /event/create-event requires the seller cookie. A global axios
+      // default also sets this, but state it here so the call does not
+      // depend on that default staying in place.
+      withCredentials : true
     }
     const {data} = await axios.post(`${server}/event/create-event`,newForm,config);
     dispatch({
@@ -20,7 +25,7 @@ export const createevent = (newForm)=> async (dispatch) => {
   catch (error){
     dispatch({
       type : "eventCreateFailure",
-      payload : error.response.data.message
+      payload : getApiErrorMessage(error)
     })
   }
 }
@@ -31,6 +36,13 @@ export const getAllevents = (id) =>async(dispatch)=>{
     dispatch({
       type : "getAlleventsshopRequest"
     })
+
+    // Guard against requesting `/get-all-events/undefined`.
+    if (!id) {
+      dispatch({ type : "getAlleventsshopSuccess", payload : [] });
+      return;
+    }
+
     const {data} = await axios.get(`${server}/event/get-all-events/${id}`);
     dispatch({
       type : "getAlleventsshopSuccess",
@@ -39,7 +51,7 @@ export const getAllevents = (id) =>async(dispatch)=>{
   } catch (error) {
     dispatch({
       type : "getAlleventsshopFailure",
-      payload : error.response.data.message
+      payload : getApiErrorMessage(error)
     })
   }
 }
@@ -59,7 +71,7 @@ export const deleteevent = (id) =>async (dispatch) => {
   } catch (error) {
     dispatch({
       type : "deleteeventFailure",
-      payload : error.response.data.message
+      payload : getApiErrorMessage(error)
     })
   }
 }
@@ -79,7 +91,7 @@ export const getallevents = () =>async (dispatch) => {
   } catch (error) {
     dispatch({
       type : "getallEventsFailure",
-      payload : error.reponse.data.message
+      payload : getApiErrorMessage(error)
     })
   }
 }

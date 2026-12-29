@@ -1,22 +1,15 @@
-import React from 'react'
-import DashboardHeader from '../../components/Shop/DashboardHeader'
-import DashboardSidebar from '../../components/Shop/DashboardSidebar'
-import AllCoupons from "../../components/Shop/AllCoupons.jsx"
+import React from "react";
+import DashboardLayout from "../../components/Shop/DashboardLayout";
+import AllCoupons from "../../components/Shop/AllCoupons.jsx";
 
-const ShopAllCoupons= () => {
-  return (
-    <div>
-      <DashboardHeader/>
-      <div className='flex items-center justify-between w-full'>
-        <div className='w-[80px] md:w-[330px]'>
-          <DashboardSidebar active={9}/>
-        </div>
-        <div className='w-full justify-center flex'>
-          <AllCoupons/>
-        </div>
-      </div>
-    </div>
-  )
-}
+const ShopAllCoupons = () => (
+  <DashboardLayout
+    active={9}
+    title="Discount codes"
+    subtitle="Create coupon codes customers can redeem at checkout."
+  >
+    <AllCoupons />
+  </DashboardLayout>
+);
 
 export default ShopAllCoupons;

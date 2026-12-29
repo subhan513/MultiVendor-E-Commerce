@@ -1,211 +1,252 @@
-import React, { useEffect, useRef } from "react";
-import { useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import {
+  AiFillHeart,
   AiOutlineHeart,
   AiOutlineShoppingCart,
-  AiFillHeart
 } from "react-icons/ai";
-  import {toast} from "react-toastify"
+import { HiOutlineMinus, HiPlus } from "react-icons/hi";
 import { RxCross1 } from "react-icons/rx";
-import styles from "../../../styles/styles";
-import { AiOutlineMessage } from "react-icons/ai";
 import { Link } from "react-router-dom";
-import { backend_Url } from "../../../server";
 import { useSelector } from "react-redux";
+import { toast } from "react-toastify";
 import store from "../../../redux/store";
 import { addToCart } from "../../../redux/actions/cart";
-import { addtoWishlist, removeFromWishlist } from "../../../redux/actions/wishlist";
+import {
+  addtoWishlist,
+  removeFromWishlist,
+} from "../../../redux/actions/wishlist";
+import Ratings from "../../ProductDetails/Ratings.jsx";
+import { Badge } from "../../ui/index.jsx";
+import {
+  discountPercent,
+  formatPrice,
+  onImageError,
+  productImage,
+  safeRating,
+  safeSold,
+  safeStock,
+  useDialogBehavior,
+} from "../storefront";
+
+/**
+ * Quick-view dialog opened from a product card.
+ *
+ * `setopen` is kept as the prop name because ProductCard passes it by that
+ * name.
+ */
 const ProductDetailCard = ({ setopen, data }) => {
-  const {cartItems} = useSelector((state)=>state.cart);
-  const {wishlist} = useSelector((state)=>state.wishlist);
-  console.log(data);
-  
-  const [select, setselect] = useState(false);
+  const { cartItems } = useSelector((state) => state.cart);
+  const { wishlist } = useSelector((state) => state.wishlist);
   const [count, setCount] = useState(1);
-  const [click, setClick] = useState(false);
-  const ref = useRef(null);
-  useEffect(() => {
-    const handleOutsideClick = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) {
-        setopen(false);
+
+  const close = useCallback(() => setopen(false), [setopen]);
+  const panelRef = useDialogBehavior(close);
+
+  const productId = data?._id;
+  const click = useMemo(
+    () =>
+      Boolean(wishlist && productId && wishlist.find((i) => i._id === productId)),
+    [wishlist, productId],
+  );
+
+  if (!data) return null;
+
+  const name = typeof data.name === "string" ? data.name : "Product";
+  const stock = safeStock(data.stock);
+  const saving = discountPercent(data.originalPrice, data.discountPrice);
+  const maxQty = stock > 0 ? stock : 1;
+
+  const decrementCount = () => setCount((current) => Math.max(1, current - 1));
+  const incrementCount = () =>
+    setCount((current) => {
+      if (current >= maxQty) {
+        toast.error(`Only ${maxQty} left in stock`);
+        return current;
       }
-    };
-    document.addEventListener("mousedown", handleOutsideClick);
-    return () => {
-      document.removeEventListener("mousedown", handleOutsideClick);
-    };
-  }, []);
+      return current + 1;
+    });
 
-  useEffect(() => {
-    if (wishlist && data && wishlist.find((i) => i._id === data._id)) {
-      setClick(true);
-    } else {
-      setClick(false);
+  const addToCartHandler = () => {
+    if (cartItems && cartItems.find((i) => i._id === productId)) {
+      toast.error("This item is already in your cart");
+      return;
     }
-  }, [wishlist, data?._id]);
-  const handleMessageSubmit = () => {};
-
-  const decrementCount = () => {
-    if (count > 1) {
-      setCount(count - 1);
+    if (stock < count) {
+      toast.error("Not enough stock for that quantity");
+      return;
     }
+    store.dispatch(addToCart({ ...data, qty: count }));
+    toast.success("Item added to cart");
+    close();
   };
 
-  const incrementCount = () => {
-    setCount(count + 1);
+  const toggleWishlist = () => {
+    if (click) store.dispatch(removeFromWishlist(data));
+    else store.dispatch(addtoWishlist(data));
   };
 
-  const addToCartHandler = (id) =>{
-    const isItemsExists = cartItems && cartItems.find((i)=>i._id === id);
-    if(isItemsExists){
-      toast.error("Item Already in te cart")
-    }
-    else {
-      if(data.stock < count){
-        toast.error("Proucts stock Limited")
-      }
-      else {
-        const cartData = {...data,qty : count};
-        store.dispatch(addToCart(cartData));
-        toast.success("Item added to cart successfully")
-      }
-    }
-  }
-
-  const addToWishlistHandler = () => {
-    setClick(true);
-    store.dispatch(addtoWishlist(data));
-  };
-
-  const removeFromWishlistHandler = () => {
-    setClick(false);
-    store.dispatch(removeFromWishlist(data));
-  };
   return (
-    <div className="bg-[#fff]">
-      {data ? (
-        <div className=" fixed w-full  h-screen left-0 top-0  bg-[#00000030] z-40 flex items-center justify-center ">
-          <div
-            ref={ref}
-            className=" relative w-[90%] md:w-[60%]  h-[90vh] overflow-y-scroll md:h-[75vh] bg-white rounded-md p-4"
-          >
-            <RxCross1
-              size={30}
-              className="absolute right-3 top-3 z-50"
-              onClick={() => setopen(false)}
-            />
+    <div className="fixed inset-0 z-[150] flex items-center justify-center p-4">
+      <button
+        type="button"
+        aria-label="Close quick view"
+        onClick={close}
+        className="absolute inset-0 h-full w-full cursor-default bg-ink-900/50 backdrop-blur-sm animate-fade-in"
+      />
 
-            <div className="block w-full md:flex">
-              <div className="w-full md:w-[40%]">
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Quick view: ${name}`}
+        tabIndex={-1}
+        className="relative max-h-[88vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-white shadow-float outline-none animate-scale-in"
+      >
+        <button
+          type="button"
+          onClick={close}
+          aria-label="Close quick view"
+          className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-lg bg-white/90 text-ink-500 shadow-soft transition hover:bg-ink-100 hover:text-ink-800"
+        >
+          <RxCross1 size={17} />
+        </button>
+
+        <div className="grid gap-6 p-5 md:grid-cols-2 md:p-6">
+          <div>
+            <div className="relative flex aspect-square items-center justify-center rounded-2xl border border-ink-200/70 bg-ink-50 p-6">
+              <img
+                src={productImage(data)}
+                onError={onImageError}
+                alt={name}
+                className="max-h-full w-full object-contain"
+              />
+              {saving > 0 && (
+                <span className="absolute left-3 top-3 rounded-full bg-accent-500 px-2.5 py-1 text-[11px] font-bold text-white">
+                  -{saving}%
+                </span>
+              )}
+            </div>
+
+            {data?.shop?._id && (
+              <Link
+                to={`/shop/preview/${data.shop._id}`}
+                onClick={close}
+                className="mt-4 flex items-center gap-3 rounded-xl border border-ink-200/70 p-3 transition hover:border-brand-300 hover:bg-brand-50"
+              >
                 <img
-                  src={
-    data?.images?.length > 0
-      ? `${data.images[0].url}`
-      : "https://via.placeholder.com/300"
-  }
-  alt=""
+                  src={data.shop?.avatar?.url || productImage(data)}
+                  onError={onImageError}
+                  alt={`${data.shop?.name || "Shop"} logo`}
+                  className="h-11 w-11 rounded-full border border-ink-200 object-cover"
                 />
-                <div className="flex">
-                  <Link to={`/shop/preview/${data.shop._id}`}>
-                    <img
-                      src={
-    data?.images?.length > 0
-      ? `${data.images[0].url}`
-      : "https://via.placeholder.com/300"
-  }
-  alt=""
-                      className="w-[50px] h-[50px] rounded-full mr-2"
-                    />
-                    <div>
-                      <h3 className={`${styles.shop_name}`}>
-                        {data.shop.name}
-                      </h3>
-                      <h5 className="pb-3 text-[15px] ">
-                        ({data?.ratings}) Ratings
-                      </h5>
-                    </div>
-                  </Link>
-                </div>
-                <div
-                  className={`${styles.button} bg-[#000] mt-4 rounded h-11`}
-                  onClick={handleMessageSubmit}
-                >
-                  <span className="text-white flex items-center gap-2">
-                    Send Message <AiOutlineMessage />
+                <span>
+                  <span className="block text-sm font-semibold text-ink-900">
+                    {data.shop?.name || "Shop"}
                   </span>
-                </div>
-              </div>
-              <div className="w-full md:w-[50%] pt-5 pl-[5px] pr-[5px]">
-                <h1 className={`${styles.productTitle} text-[20px]`}>
-                  {data.name}
-                </h1>
-                <p>{data.description}</p>
-                <div className="flex pt-3">
-                  <h4 className={`${styles.productDiscountPrice}`}>
-                    {data.discountPrice}
-                  </h4>
-                  <h3 className={`${styles.price}`}>
-                    {data.originalPrice ? data.originalPrice + "$" : null}
-                  </h3>
-                </div>
-                <div className="flex items-center mt-12 justify-between pr-3">
-                  <div>
-                    <button
-                      className="bg-gradient-to-r from-teal-400 to-teal-500 text-white font-bold rounded-l px-4 py-2 shadow-lg hover:opacity-75 transition duration-300 ease-in-out"
-                      onClick={decrementCount}
-                    >
-                      -
-                    </button>
-                    <span className="bg-gray-200 text-gray-800 font-medium px-4 py-[11px]">
-                      {count}
-                    </span>
-                    <button
-                      className="bg-gradient-to-r from-teal-400 to-teal-500 text-white font-bold rounded-l px-4 py-2 shadow-lg hover:opacity-75 transition duration-300 ease-in-out"
-                      onClick={incrementCount}
-                    >
-                      +
-                    </button>
-                  </div>
-                  <div>
-                    {click ? (
-                      <AiFillHeart
-                        size={30}
-                        className="cursor-pointer"
-                        onClick={removeFromWishlistHandler}
-                        color={click ? "red" : "#333"}
-                        title="Remove from wishlist"
-                      />
-                    ) : (
-                      <AiOutlineHeart
-                        size={30}
-                        className="cursor-pointer"
-                        onClick={addToWishlistHandler}
-                        title="Add to wishlist"
-                      />
-                    )}
-                  </div>
-                </div>
-                <div
-                  className={`${styles.button} mt-6 rounded-[4px] h-11 flex items-center`}
-                  onClick={() => {}}
-                >
-                  <span className="text-[#fff] flex items-center"
-                   onClick={()=>addToCartHandler(data._id)}
+                  <span className="block text-xs text-ink-500">
+                    View store · {safeSold(data.sold_out)} sold
+                  </span>
+                </span>
+              </Link>
+            )}
+          </div>
+
+          <div className="flex flex-col">
+            <h2 className="pr-10 font-display text-xl font-semibold tracking-tight text-ink-900">
+              {name}
+            </h2>
+
+            <div className="mt-2 flex items-center gap-2">
+              <Ratings rating={safeRating(data.ratings)} size={16} />
+              <span className="text-xs text-ink-500">
+                {safeRating(data.ratings).toFixed(1)} / 5
+              </span>
+            </div>
+
+            {data.description && (
+              <p className="mt-3 max-h-32 overflow-y-auto text-sm leading-relaxed text-ink-500">
+                {data.description}
+              </p>
+            )}
+
+            <div className="mt-4 flex items-baseline gap-3">
+              <span className="font-display text-2xl font-bold text-ink-900">
+                {formatPrice(data.discountPrice ?? data.originalPrice)}
+              </span>
+              {saving > 0 && (
+                <span className="text-[15px] text-ink-400 line-through">
+                  {formatPrice(data.originalPrice)}
+                </span>
+              )}
+            </div>
+
+            <div className="mt-3">
+              {stock > 0 ? (
+                <Badge tone="success">{stock} in stock</Badge>
+              ) : (
+                <Badge tone="danger">Out of stock</Badge>
+              )}
+            </div>
+
+            <div className="mt-auto pt-6">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center rounded-xl border border-ink-200">
+                  <button
+                    type="button"
+                    onClick={decrementCount}
+                    disabled={count <= 1}
+                    aria-label="Decrease quantity"
+                    className="flex h-11 w-11 items-center justify-center rounded-l-xl text-ink-600 transition hover:bg-ink-100 disabled:opacity-40 disabled:hover:bg-transparent"
                   >
-                    Add to cart <AiOutlineShoppingCart className="ml-1" />
+                    <HiOutlineMinus size={15} />
+                  </button>
+                  <span
+                    className="w-10 text-center text-sm font-semibold tabular-nums text-ink-900"
+                    aria-live="polite"
+                  >
+                    {count}
                   </span>
+                  <button
+                    type="button"
+                    onClick={incrementCount}
+                    disabled={count >= maxQty}
+                    aria-label="Increase quantity"
+                    className="flex h-11 w-11 items-center justify-center rounded-r-xl text-ink-600 transition hover:bg-ink-100 disabled:opacity-40 disabled:hover:bg-transparent"
+                  >
+                    <HiPlus size={15} />
+                  </button>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={toggleWishlist}
+                  aria-pressed={click}
+                  aria-label={click ? "Remove from wishlist" : "Add to wishlist"}
+                  className="flex h-11 w-11 items-center justify-center rounded-xl border border-ink-200 text-ink-600 transition hover:border-accent-400 hover:text-accent-500"
+                >
+                  {click ? (
+                    <AiFillHeart size={20} className="text-accent-500" />
+                  ) : (
+                    <AiOutlineHeart size={20} />
+                  )}
+                </button>
               </div>
+
+              <button
+                type="button"
+                onClick={addToCartHandler}
+                disabled={stock < 1}
+                className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-600 text-[15px] font-semibold text-white shadow-card transition hover:bg-brand-700 hover:shadow-lift active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60"
+              >
+                Add to cart
+                <AiOutlineShoppingCart size={18} aria-hidden="true" />
+              </button>
             </div>
           </div>
         </div>
-      ) : null}
+      </div>
     </div>
   );
 };
 
 export default ProductDetailCard;
-
-
-  // const totalRatings = products && products.reduce((acc,product)=>acc + product.reviews.reduce((sum,review)=>sum + review.rating,0),0);
-  // const avgRating = totalRatings/products.reviews.length;

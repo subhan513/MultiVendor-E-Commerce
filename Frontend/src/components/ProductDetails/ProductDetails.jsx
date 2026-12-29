@@ -1,348 +1,508 @@
-import React, { useEffect } from "react";
-import styles from "../../styles/styles";
-import { useState } from "react";
-import {Link, useNavigate} from "react-router-dom"
-import Ratings from "../ProductDetails/Ratings.jsx"
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   AiFillHeart,
   AiOutlineHeart,
   AiOutlineMessage,
   AiOutlineShoppingCart,
 } from "react-icons/ai";
-import { backend_Url, server } from "../../server";
+import { HiOutlineMinus, HiPlus } from "react-icons/hi";
 import { useSelector } from "react-redux";
+import { toast } from "react-toastify";
+import axios from "axios";
+import styles from "../../styles/styles";
+import Ratings from "./Ratings.jsx";
+import { server } from "../../server";
 import store from "../../redux/store";
 import { getAllProductsShop } from "../../redux/actions/product";
 import { addtoWishlist, removeFromWishlist } from "../../redux/actions/wishlist";
-import { toast } from "react-toastify";
 import { addToCart } from "../../redux/actions/cart";
-import axios from "axios";
+import { getApiErrorMessage } from "../../utils/apiError";
+import { Badge, Button, EmptyState } from "../ui/index.jsx";
+import {
+  averageReviewRating,
+  discountPercent,
+  formatPrice,
+  onImageError,
+  productImage,
+  productImages,
+  safeRating,
+  safeSold,
+  safeStock,
+} from "../Route/storefront";
 
 const ProductDetails = ({ data }) => {
   const [select, setSelect] = useState(0);
   const [count, setcount] = useState(1);
-  const [click, setClick] = useState(false);
+  const [messaging, setMessaging] = useState(false);
   const navigate = useNavigate();
-  const {products} = useSelector((state)=>state.product)
-  const {wishlist} = useSelector((state)=>state.wishlist);
-  const {cartItems} = useSelector((state)=>state.cart);
-  const {user,isAuthenticated} = useSelector((state)=>state.user);
+  const { products } = useSelector((state) => state.product);
+  const { wishlist } = useSelector((state) => state.wishlist);
+  const { cartItems } = useSelector((state) => state.cart);
+  const { user, isAuthenticated } = useSelector((state) => state.user);
+
+  const shopId = data?.shop?._id;
+  const productId = data?._id;
 
   useEffect(() => {
-    store.dispatch(getAllProductsShop(data.shop._id))
-  }, [store.dispatch])
+    if (shopId) store.dispatch(getAllProductsShop(shopId));
+  }, [shopId]);
 
+  // A different product may have fewer images than the previously selected index.
   useEffect(() => {
-    if (wishlist && wishlist.find((i) => i._id === data._id)) {
-      setClick(true);
+    setSelect(0);
+    setcount(1);
+  }, [productId]);
+
+  const click = useMemo(
+    () =>
+      Boolean(wishlist && productId && wishlist.find((i) => i._id === productId)),
+    [wishlist, productId],
+  );
+
+  const shopStats = useMemo(() => {
+    const list = Array.isArray(products) ? products : [];
+    const reviews = list.flatMap((product) =>
+      Array.isArray(product?.reviews) ? product.reviews : [],
+    );
+    return {
+      totalProducts: list.length,
+      totalReviews: reviews.length,
+      avgRating: averageReviewRating(reviews),
+    };
+  }, [products]);
+
+  if (!data) return null;
+
+  const images = productImages(data);
+  const activeImage = images[select]?.url || productImage(data);
+  const name = typeof data.name === "string" ? data.name : "Product";
+  const stock = safeStock(data.stock);
+  const saving = discountPercent(data.originalPrice, data.discountPrice);
+  const maxQty = stock > 0 ? stock : 1;
+
+  const decrementCount = () => setcount((current) => Math.max(1, current - 1));
+  const incrementCount = () =>
+    setcount((current) => {
+      if (current >= maxQty) {
+        toast.error(`Only ${maxQty} available`);
+        return current;
+      }
+      return current + 1;
+    });
+
+  const handleMessageSubmit = async () => {
+    if (!isAuthenticated) {
+      toast.error("Please sign in to message this seller");
+      navigate("/login");
+      return;
+    }
+    if (!shopId || !user?._id) {
+      toast.error("This seller cannot be reached right now");
+      return;
+    }
+
+    setMessaging(true);
+    try {
+      const res = await axios.post(
+        `${server}/conversation/create-new-conversation`,
+        {
+          groupTitle: `${productId}${user._id}`,
+          userId: user._id,
+          sellerId: shopId,
+        },
+      );
+      navigate(`/inbox?${res.data.conversation._id}`);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Could not start the conversation."));
+    } finally {
+      setMessaging(false);
+    }
+  };
+
+  const toggleWishlist = () => {
+    if (click) {
+      store.dispatch(removeFromWishlist(data));
+      toast.success("Removed from wishlist");
     } else {
-      setClick(false);
-    }
-  }, [wishlist, data._id])
-  
-  const decrementCount = () => {
-    if (count > 1) {
-      setcount(count - 1);
+      store.dispatch(addtoWishlist(data));
+      toast.success("Added to wishlist");
     }
   };
 
-  const incrementCount = () => {
-    setcount(count + 1);
-  };
-
-const handleMessageSubmit = async () =>{
-  if(isAuthenticated){
-  const groupTitle = data._id + user._id;
-  const userId   = user._id;
-  const sellerId = data.shop._id;
-  
-  await axios.post(`${server}/conversation/create-new-conversation`,{
-    groupTitle,userId,sellerId
-  }).then((res)=>{
-    navigate(`/conversation/${res.data.conversation._id}`);
-  }).catch((error)=>{
-    toast.error(error.response.data.message);
-  })
-  }
-  else {
-    toast.error("User is not Registered Please Login");
-  }
-}
-  const addToWishlistHandler = () => {
-    setClick(true);
-    store.dispatch(addtoWishlist(data));
-  };
-
-  const removeFromWishlistHandler = () => {
-    setClick(false);
-    store.dispatch(removeFromWishlist(data));
-  };
-
-
-  const addToCartHandler = () =>{
-    const isItemExists = cartItems && cartItems.find((i)=>i._id === data._id);
-    if(isItemExists){
-      toast.error("Item Already in Cart")
+  const addToCartHandler = () => {
+    if (cartItems && cartItems.find((i) => i._id === productId)) {
+      toast.error("This item is already in your cart");
+      return;
     }
-    else {
-      if(data.stock < count){
-        toast.error("Product Stock is Limited")
-      }
-      else {
-          const cartData = {...data,qty : count};
-          store.dispatch(addToCart(cartData));
-          toast.success("Item added to cart successfully")
-      }
+    if (stock < count) {
+      toast.error("Not enough stock for that quantity");
+      return;
     }
-  }
+    store.dispatch(addToCart({ ...data, qty: count }));
+    toast.success("Item added to cart");
+  };
 
-  const totalReviewsLength = 
-  products && products.reduce((acc,product)=>acc+product.reviews.length,0)
-  const totalRatings = products && products.reduce((acc,product)=>acc + product.reviews.reduce((sum,review)=>sum + review.rating,0),0);
-  const avgRating = totalRatings / totalReviewsLength || 0;
   return (
-    <div className="bg-white mt-10">
-      {data && (
-        <div className={`w-full ${styles.section} md:pl-28`}>
-          <div className="w-full md:flex block">
-            <div className={`w-full md:w-[50%]`}>
-              <img
-                src={`${data?.images[select].url}`}
-                className="h-[200px] object-contain object-cover"
-                alt=""
-              />
+    <div className={`${styles.section} py-8`}>
+      <nav aria-label="Breadcrumb" className="mb-5 text-sm text-ink-500">
+        <ol className="flex flex-wrap items-center gap-1.5">
+          <li>
+            <Link to="/" className="transition hover:text-brand-600">
+              Home
+            </Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li>
+            <Link to="/products" className="transition hover:text-brand-600">
+              Products
+            </Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li className="truncate font-medium text-ink-700">{name}</li>
+        </ol>
+      </nav>
 
-              <div className=" flex flex-row md:flex gap-2">
-                {
-                  data && data.images.map((i,index)=>{
-                    return (
-                    <div className={`${select === index ? "border border-gray-700 rounded" : ""}`}>
-                         <img
-                    src={`${i.url}`}
-                    className={`h-[200px] object-contain`}
+      <div className="grid gap-8 lg:grid-cols-2">
+        {/* Gallery */}
+        <div>
+          <div className="flex aspect-square items-center justify-center overflow-hidden rounded-2xl border border-ink-200/70 bg-white p-8 shadow-card">
+            <img
+              src={activeImage}
+              onError={onImageError}
+              alt={`${name} — view ${select + 1}`}
+              className="h-full w-full object-contain"
+            />
+          </div>
+
+          {images.length > 1 && (
+            <ul className="mt-4 flex gap-3 overflow-x-auto scrollbar-none">
+              {images.map((image, index) => (
+                <li key={image.public_id ?? image.url ?? index}>
+                  <button
+                    type="button"
                     onClick={() => setSelect(index)}
-                    alt=""
-                  />
-                     </div>
-                    )
-                  })
-                }
-                {/* <div className={select === 1 ? "border border-gray-300" : ""}>
-                  <img
-                    src={`${backend_Url}${data?.images[0]}`}
-                    className={`h-[200px] object-contain`}
-                    onClick={() => setSelect(1)}
-                    alt=""
-                  />
-                </div> */}
-              </div>
+                    aria-label={`Show image ${index + 1} of ${images.length}`}
+                    aria-current={select === index}
+                    className={`flex h-20 w-20 shrink-0 items-center justify-center rounded-xl border-2 bg-white p-2 transition ${
+                      select === index
+                        ? "border-brand-500 shadow-soft"
+                        : "border-ink-200/70 hover:border-ink-300"
+                    }`}
+                  >
+                    <img
+                      src={image.url}
+                      onError={onImageError}
+                      alt=""
+                      className="h-full w-full object-contain"
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* Buy box */}
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            {stock > 0 ? (
+              <Badge tone="success">In stock · {stock} left</Badge>
+            ) : (
+              <Badge tone="danger">Out of stock</Badge>
+            )}
+            {saving > 0 && <Badge tone="warning">Save {saving}%</Badge>}
+            <Badge tone="neutral">{safeSold(data.sold_out)} sold</Badge>
+          </div>
+
+          <h1 className="mt-3 font-display text-2xl font-semibold tracking-tight text-ink-900 md:text-3xl">
+            {name}
+          </h1>
+
+          <div className="mt-3 flex items-center gap-2">
+            <Ratings rating={safeRating(data.ratings)} size={18} />
+            <span className="text-sm text-ink-500">
+              {safeRating(data.ratings).toFixed(1)} / 5
+              {Array.isArray(data.reviews) && data.reviews.length > 0
+                ? ` · ${data.reviews.length} review${data.reviews.length > 1 ? "s" : ""}`
+                : " · no reviews yet"}
+            </span>
+          </div>
+
+          <div className="mt-5 flex items-baseline gap-3">
+            <span className="font-display text-3xl font-bold text-ink-900">
+              {formatPrice(data.discountPrice ?? data.originalPrice)}
+            </span>
+            {saving > 0 && (
+              <span className="text-lg text-ink-400 line-through">
+                {formatPrice(data.originalPrice)}
+              </span>
+            )}
+          </div>
+
+          {data.description && (
+            <p className="mt-4 line-clamp-2-safe text-sm leading-relaxed text-ink-500">
+              {data.description}
+            </p>
+          )}
+
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <div className="flex items-center rounded-xl border border-ink-200 bg-white">
+              <button
+                type="button"
+                onClick={decrementCount}
+                disabled={count <= 1}
+                aria-label="Decrease quantity"
+                className="flex h-12 w-12 items-center justify-center rounded-l-xl text-ink-600 transition hover:bg-ink-100 disabled:opacity-40 disabled:hover:bg-transparent"
+              >
+                <HiOutlineMinus size={16} />
+              </button>
+              <span
+                className="w-12 text-center font-semibold tabular-nums text-ink-900"
+                aria-live="polite"
+              >
+                {count}
+              </span>
+              <button
+                type="button"
+                onClick={incrementCount}
+                disabled={count >= maxQty}
+                aria-label="Increase quantity"
+                className="flex h-12 w-12 items-center justify-center rounded-r-xl text-ink-600 transition hover:bg-ink-100 disabled:opacity-40 disabled:hover:bg-transparent"
+              >
+                <HiPlus size={16} />
+              </button>
             </div>
-            <div className="w-full md:w-[50%] p-8">
-              <h1 className={`${styles.productTitle}`}>{data.name}</h1>
-              <h4>{data.description}</h4>
 
-              <div className="flex pt-3">
-                <h5 className={`${styles.productDiscountPrice}`}>
-                 {data.discountPrice}$
-                </h5>
-                <h4 className={`${styles.price}`}>
-                 {data.originalPrice ? data.originalPrice + "$" : null}
-                </h4>
-              </div>
-              <div className="flex justify-between mt-2">
-                <div className="">
-                  <button
-                    className="bg-gradient-to-r from-teal-400 to-teal-500 text-white font-bold rounded-l px-4 py-2 shadow-lg hover:opacity-75 transition duration-300 ease-in-out"
-                    onClick={decrementCount}
-                  >
-                    -
-                  </button>
-                  <span className="bg-gray-200 text-gray-800 font-medium px-4 py-[11px]">
-                    {count}
-                  </span>
-                  <button
-                    className="bg-gradient-to-r from-teal-400 to-teal-500 text-white font-bold rounded-l px-4 py-2 shadow-lg hover:opacity-75 transition duration-300 ease-in-out"
-                    onClick={incrementCount}
-                  >
-                    +
-                  </button>
-                </div>
+            <button
+              type="button"
+              onClick={toggleWishlist}
+              aria-pressed={click}
+              aria-label={click ? "Remove from wishlist" : "Add to wishlist"}
+              className="flex h-12 w-12 items-center justify-center rounded-xl border border-ink-200 bg-white text-ink-600 transition hover:border-accent-400 hover:text-accent-500"
+            >
+              {click ? (
+                <AiFillHeart size={22} className="text-accent-500" />
+              ) : (
+                <AiOutlineHeart size={22} />
+              )}
+            </button>
 
-                <div>
-                  {click ? (
-                    <AiFillHeart
-                      size={30}
-                      className="cursor-pointer"
-                      onClick={removeFromWishlistHandler}
-                      color={click ? "red" : "#333"}
-                      title="Remove from wishlist"
-                    />
-                  ) : (
-                    <AiOutlineHeart
-                      size={30}
-                      className="cursor-pointer"
-                      onClick={addToWishlistHandler}
-                      title="Add to wishlist"
-                    />
-                  )}
-                </div>
-              </div>
-               <div
-                  className={`${styles.button} text-white rounded-[4px] h-11 flex items-center`}
-                  onClick={addToCartHandler}
+            <button
+              type="button"
+              onClick={addToCartHandler}
+              disabled={stock < 1}
+              className="inline-flex h-12 flex-1 min-w-[180px] items-center justify-center gap-2 rounded-xl bg-brand-600 px-6 text-[15px] font-semibold text-white shadow-card transition hover:bg-brand-700 hover:shadow-lift active:scale-[0.99] disabled:pointer-events-none disabled:opacity-60"
+            >
+              Add to cart
+              <AiOutlineShoppingCart size={18} aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Seller card */}
+          <div className="mt-7 rounded-2xl border border-ink-200/70 bg-white p-5 shadow-soft">
+            <div className="flex items-center gap-4">
+              <Link to={shopId ? `/shop/preview/${shopId}` : "/products"}>
+                <img
+                  src={data?.shop?.avatar?.url || productImage(data)}
+                  onError={onImageError}
+                  alt={`${data?.shop?.name || "Shop"} logo`}
+                  className="h-14 w-14 rounded-full border border-ink-200 object-cover"
+                />
+              </Link>
+              <div className="min-w-0 flex-1">
+                <Link
+                  to={shopId ? `/shop/preview/${shopId}` : "/products"}
+                  className="block truncate font-semibold text-ink-900 transition hover:text-brand-700"
                 >
-                  <span className="flex">
-                    Add to cart <AiOutlineShoppingCart className="mt-1 ml-1"/>
-                  </span>
-                </div>
-                <div className="flex items-center pt-5">
-               <Link to={`/shop/preview/${data?.shop?._id}`}>
-                  <img src={`${data?.shop?.avatar?.url}`} alt="" 
-                   className="w-[50px] h-[50px] rounded-full mr-2"
-                  />
-               </Link>
-                  <div className="pr-8">
-                    <h3 className={`${styles.shop_name}`}>{data?.shop?.name}</h3>
-                    <h5 className={`pb-3 text-[15px]`}>({avgRating}) Ratings</h5>
-                  </div>
-                  <div className={`${styles.button} bg-purple-900 mt-4 rounded h-11 flex`}
-                    onClick={handleMessageSubmit}
-                  >
-                    <span className="text-white flex items-center">
-                      Send Message <AiOutlineMessage
-                      className="ml-1"/>
-                    </span>
-                  </div>
-                </div>
+                  {data?.shop?.name || "Marketplace seller"}
+                </Link>
+                <p className="text-xs text-ink-500">
+                  {shopStats.avgRating.toFixed(1)} / 5 average ·{" "}
+                  {shopStats.totalProducts} product
+                  {shopStats.totalProducts === 1 ? "" : "s"}
+                </p>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                loading={messaging}
+                onClick={handleMessageSubmit}
+                leftIcon={!messaging ? <AiOutlineMessage aria-hidden="true" /> : undefined}
+              >
+                Message
+              </Button>
             </div>
           </div>
-            <ProductDetailsInfo data={data} products={products} avgRating={avgRating} totalReviewsLength={totalReviewsLength}/>
         </div>
-      )}
+      </div>
+
+      <ProductDetailsInfo
+        data={data}
+        products={products}
+        avgRating={shopStats.avgRating}
+        totalReviewsLength={shopStats.totalReviews}
+      />
     </div>
   );
 };
 
+const TABS = [
+  { id: 1, label: "Description" },
+  { id: 2, label: "Reviews" },
+  { id: 3, label: "Seller information" },
+];
 
+const ProductDetailsInfo = ({ data, products, avgRating, totalReviewsLength }) => {
+  const [active, setactive] = useState(1);
+  const reviews = Array.isArray(data?.reviews) ? data.reviews : [];
+  const shopId = data?.shop?._id;
 
-const ProductDetailsInfo = ({data,products,avgRating,totalReviewsLength}) =>{
-  const [active, setactive] = useState(1)
   return (
-    <div className="bg-[#f5f6fb] px-3  800px:px-10 py-2 rounded md:-ml-7 mb-5 w-full">
-      <div className="w-full flex items-center justify-between p-3">
-        <div className="relative">
-           <h5
-            className={
-              "text-[#000] text-[18px] px-1 leading-5 font-[600] cursor-pointer 800px:text-[20px]"
-            }
-            onClick={() => setactive(1)}
+    <section className="mt-10 overflow-hidden rounded-2xl border border-ink-200/70 bg-white shadow-card">
+      <div
+        role="tablist"
+        aria-label="Product information"
+        className="flex gap-1 overflow-x-auto border-b border-ink-200 px-2 scrollbar-none"
+      >
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            id={`product-tab-${tab.id}`}
+            aria-selected={active === tab.id}
+            aria-controls={`product-panel-${tab.id}`}
+            onClick={() => setactive(tab.id)}
+            className={`relative shrink-0 px-4 py-4 text-sm font-semibold transition ${
+              active === tab.id
+                ? "text-brand-700"
+                : "text-ink-500 hover:text-ink-800"
+            }`}
           >
-            Product Details
-          </h5>
-             {active === 1 ? (
-            <div className={`${styles.active_indicator}`} />
-          ) : null}
-        </div>
-        <div className="relative">
-           <h5
-            className={
-              "text-[#000] text-[18px] px-1 leading-5 font-[600] cursor-pointer 800px:text-[20px]"
-            }
-            onClick={() => setactive(2)}
-          >
-                Product Reviews
-          </h5>
-             {active === 2 ? (
-            <div className={`${styles.active_indicator}`} />
-          ) : null}
-        </div>
-        <div className="relative">
-           <h5
-            className={
-              "text-[#000] text-[18px] px-1 leading-5 font-[600] cursor-pointer 800px:text-[20px]"
-            }
-            onClick={() => setactive(3)}
-          >
-              Seller Information
-          </h5>
-             {active === 3 ? (
-            <div className={`${styles.active_indicator}`} />
-          ) : null}
-        </div>
+            {tab.label}
+            {active === tab.id && <span className={styles.active_indicator} />}
+          </button>
+        ))}
       </div>
-      {active === 1 && (
-        <>
-        <p className="py-2 text-[18px] leading-8 pb-10 whitespace-pre-line">
-            {data.description}
-          </p>
-        </>
-      )}
-      {active === 2 && (
-        <div className="w-full min-h-[40vh] flex flex-col items-center py-3 overflow-y-scroll">
-          {
-            data && data.reviews?.map((item,index)=>{
-              return <div className="w-full flex my-2">
+
+      <div className="p-5 md:p-7">
+        {active === 1 && (
+          <div
+            role="tabpanel"
+            id="product-panel-1"
+            aria-labelledby="product-tab-1"
+          >
+            <p className="whitespace-pre-line text-[15px] leading-8 text-ink-600">
+              {data?.description || "This seller has not added a description yet."}
+            </p>
+          </div>
+        )}
+
+        {active === 2 && (
+          <div
+            role="tabpanel"
+            id="product-panel-2"
+            aria-labelledby="product-tab-2"
+          >
+            {reviews.length === 0 ? (
+              <EmptyState
+                title="No reviews yet"
+                description="Be the first to review this product after your order arrives."
+              />
+            ) : (
+              <ul className="space-y-5">
+                {reviews.map((item, index) => (
+                  <li
+                    key={item?._id ?? `${item?.user?._id ?? "review"}-${index}`}
+                    className="flex gap-3"
+                  >
+                    <img
+                      src={item?.user?.avatar?.url || productImage(data)}
+                      onError={onImageError}
+                      alt={`${item?.user?.name || "Customer"} avatar`}
+                      className="h-11 w-11 shrink-0 rounded-full border border-ink-200 object-cover"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-ink-900">
+                          {item?.user?.name || "Customer"}
+                        </span>
+                        <Ratings rating={safeRating(item?.rating)} size={14} />
+                      </div>
+                      <p className="mt-1 text-sm leading-relaxed text-ink-600">
+                        {item?.comment || item?.message || "No comment left."}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
+        {active === 3 && (
+          <div
+            role="tabpanel"
+            id="product-panel-3"
+            aria-labelledby="product-tab-3"
+            className="grid gap-8 md:grid-cols-2"
+          >
+            <div>
+              <div className="flex items-center gap-3">
                 <img
-                src={`${item.user?.avatar?.url}`}
-                 className="w-[50px] h-[50px] rounded-full"
-                alt="" 
+                  src={data?.shop?.avatar?.url || productImage(data)}
+                  onError={onImageError}
+                  alt={`${data?.shop?.name || "Shop"} logo`}
+                  className="h-14 w-14 rounded-full border border-ink-200 object-cover"
                 />
-               <div className="pl-2 ">
-                  <div className="w-full flex items-center">
-                    <h1 className="font-[500] mr-3">{item.user.name}</h1>
-                    <Ratings rating={item?.rating} />
-                  </div>
-                  <p>{item.message}</p>
+                <div>
+                  <h3 className="font-semibold text-ink-900">
+                    {data?.shop?.name || "Marketplace seller"}
+                  </h3>
+                  <p className="text-xs text-ink-500">
+                    {avgRating.toFixed(1)} / 5 rating
+                  </p>
                 </div>
               </div>
-            })
-          }
-        </div>
-      )}
-      {active === 3 && (
-        <div className="w-full display-block md:flex p-5 justify-between">
-          <div className="w-full md:w-[50%]">
-            <div className="flex items-center">
-              <img src={`${data?.shop?.avatar.url}`} 
-              className="w-[50px] h-[50px] rounded-full"
-              alt="" />
-              <div className="pl-3">
-                <h3 className={`${styles.shop_name}`}>{data.shop.name}</h3>
-                <h5 className="pb-2 text-[15px]">({avgRating}/5 Ratings)</h5>
-              </div>
-            </div>
-               <p className="pt-2">
-{data.shop.description}
+              <p className="mt-4 text-sm leading-relaxed text-ink-600">
+                {data?.shop?.description ||
+                  "This seller has not written a store description yet."}
               </p>
-          </div>
-          <div className="text-left">
-            <h5 className="font-[500] pt-3">
-              Joined on :<span>
-              {data.shop?.createdAt?.slice(0,10)}
-              </span>
-            </h5>
-            <h5 className="font-[500] pt-3">
-              Total Products:<span>
-               {products && products?.length}
-              </span>
-            </h5>
-            <h5 className="font-[500] pt-3">
-              Total Reviews:<span>
-                {totalReviewsLength}
-              </span>
-            </h5>
-            <Link to={"/"}>
-            <div
-            className={`${styles.button} rounded-[4px] h-[39.5px] mt-3`}
-            >
-              <h4 className="text-white">Visit Shop</h4>
             </div>
-            </Link>
-          </div>
-        </div>
-      )}
-    </div>
 
-  )
-}
+            <dl className="space-y-3 text-sm">
+              <div className="flex justify-between gap-4 border-b border-ink-200/70 pb-2">
+                <dt className="text-ink-500">Joined</dt>
+                <dd className="font-medium text-ink-800">
+                  {typeof data?.shop?.createdAt === "string"
+                    ? data.shop.createdAt.slice(0, 10)
+                    : "—"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4 border-b border-ink-200/70 pb-2">
+                <dt className="text-ink-500">Total products</dt>
+                <dd className="font-medium text-ink-800">
+                  {Array.isArray(products) ? products.length : 0}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-4 border-b border-ink-200/70 pb-2">
+                <dt className="text-ink-500">Total reviews</dt>
+                <dd className="font-medium text-ink-800">{totalReviewsLength}</dd>
+              </div>
+              <Button
+                to={shopId ? `/shop/preview/${shopId}` : "/products"}
+                variant="primary"
+                className="mt-2"
+              >
+                Visit store
+              </Button>
+            </dl>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
+
 export default ProductDetails;

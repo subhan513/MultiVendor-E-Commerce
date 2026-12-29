@@ -1,22 +1,11 @@
 import React from "react";
-import AdminHeader from "../components/Layout/AdminHeader.jsx";
-import AdminSideBar from "../components/Admin/Layout/AdminSideBar.jsx";
+import AdminLayout from "../components/Admin/Layout/AdminLayout.jsx";
 import AdminDashboardMain from "../components/Admin/AdminDashboardMain.jsx";
 
-const AdminDashboardPage = () => {
-  return (
-    <div>
-      <AdminHeader />
-      <div className="w-full flex">
-        <div className="flex items-start justify-between w-full">
-          <div className="w-[80px] md:w-[330px]">
-            <AdminSideBar active={1} />
-          </div>
-          <AdminDashboardMain />
-        </div>
-      </div>
-    </div>
-  );
-};
+const AdminDashboardPage = () => (
+  <AdminLayout active={1} title="Platform overview" subtitle="SUBPlatform overview">
+    <AdminDashboardMain />
+  </AdminLayout>
+);
 
 export default AdminDashboardPage;

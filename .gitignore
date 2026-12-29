@@ -1,6 +1,7 @@
 # env files
 .env
 .env.*
+!.env.example
 
 # node modules
 node_modules/
@@ -8,10 +9,21 @@ Frontend/node_modules/
 Backend/node_modules/
 socket/node_modules/
 
+# build output
+Frontend/dist/
+dist/
+build/
+.vercel/
+
 # logs
-npm-debug.log
+*.log
+npm-debug.log*
 yarn-error.log
 yarn-debug.log
+logs/
 
-# system files
+# editor / system files
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/

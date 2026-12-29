@@ -83,6 +83,8 @@ export function ConversationRow({
     <button
       type="button"
       onClick={onClick}
+      aria-current={active ? "true" : undefined}
+      aria-label={`Conversation with ${title || "this contact"}`}
       className={`w-full flex items-center gap-3 p-3 sm:p-4 rounded-xl text-left transition-all duration-200 border
         ${
           active
@@ -119,6 +121,9 @@ export function ChatThreadHeader({
   activeStatus,
   onBack,
   loading,
+  // Lets a two-pane layout hide the back control on wide screens, where both
+  // panes are visible at once. Defaults to always shown.
+  backClassName = "",
 }) {
   if (loading || !userData) {
     return (
@@ -126,8 +131,8 @@ export function ChatThreadHeader({
         <button
           type="button"
           onClick={onBack}
-          className="p-2 rounded-full text-slate-600 hover:bg-slate-100 transition-colors"
-          aria-label="Back"
+          className={`p-2 rounded-full text-slate-600 hover:bg-slate-100 transition-colors ${backClassName}`}
+          aria-label="Back to conversations"
         >
           <AiOutlineArrowLeft size={22} />
         </button>
@@ -145,10 +150,10 @@ export function ChatThreadHeader({
       <button
         type="button"
         onClick={onBack}
-        className="p-2 -ml-1 rounded-full text-slate-600 hover:bg-slate-100 transition-colors"
+        className={`p-2 -ml-1 rounded-full text-slate-600 hover:bg-slate-100 transition-colors ${backClassName}`}
         aria-label="Back to conversations"
       >
-        <AiOutlineArrowLeft size={22} />
+        <AiOutlineArrowLeft size={22} aria-hidden="true" />
       </button>
       <Avatar
         src={getAvatarUrl(backendUrl, userData?.avatar)}
@@ -210,7 +215,8 @@ export function MessageBubble({ text, time, isOwn, images = [], backendUrl }) {
             isOwn ? "text-emerald-100/90" : "text-slate-400"
           }`}
         >
-          {format(time)}
+          {/* A message built optimistically can arrive without a timestamp. */}
+          {time ? format(time) : "Just now"}
         </p>
       </div>
     </div>
@@ -223,31 +229,47 @@ export function MessageThread({
   selfId,
   loadingSkeleton,
   backendUrl,
+  ariaLabel = "Message thread",
 }) {
   const bottomRef = useRef(null);
+  // `messages` can briefly be undefined between fetches, which used to crash
+  // on `.length`/`.map`.
+  const list = Array.isArray(messages) ? messages : [];
+  const count = list.length;
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, messagesLoading]);
+    if (messagesLoading) return;
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    // Keyed on the count rather than the array identity: a new array with the
+    // same contents (a refetch) should not yank the view around.
+  }, [count, messagesLoading]);
 
   if (messagesLoading) {
-    return <div className="flex-1 min-h-0 overflow-y-auto">{loadingSkeleton}</div>;
+    return (
+      <div className="flex-1 min-h-0 overflow-y-auto">{loadingSkeleton}</div>
+    );
   }
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-4 py-4 bg-[linear-gradient(180deg,#f8fafc_0%,#f1f5f9_100%)]">
-      {messages.length === 0 ? (
+    <div
+      role="log"
+      aria-label={ariaLabel}
+      aria-live="polite"
+      aria-relevant="additions"
+      className="flex-1 min-h-0 overflow-y-auto px-3 sm:px-4 py-4 bg-[linear-gradient(180deg,#f8fafc_0%,#f1f5f9_100%)]"
+    >
+      {count === 0 ? (
         <p className="text-center text-slate-400 text-sm py-12">
           No messages yet. Say hello!
         </p>
       ) : (
-        messages.map((msg, i) => (
+        list.map((msg, i) => (
           <MessageBubble
-            key={msg._id || i}
-            text={msg.text}
-            images={msg.images}
-            time={msg.createdAt}
-            isOwn={msg.sender === selfId}
+            key={msg?._id || `${msg?.createdAt || "msg"}-${i}`}
+            text={msg?.text}
+            images={msg?.images}
+            time={msg?.createdAt}
+            isOwn={msg?.sender === selfId}
             backendUrl={backendUrl}
           />
         ))
@@ -267,6 +289,8 @@ export function ChatComposer({
   clearSelectedImage,
   placeholder = "Type a message…",
   inputClassName = "",
+  // Optional pending state so a slow send can't be fired twice.
+  sending = false,
 }) {
   return (
     <form
@@ -274,15 +298,17 @@ export function ChatComposer({
       className="shrink-0 flex items-center gap-2 px-3 sm:px-4 py-3 border-t border-slate-100 bg-white"
     >
       <label
-        className="p-2.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
+        className="p-2.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer focus-within:ring-2 focus-within:ring-emerald-500/30"
         title="Attach image"
+        aria-label="Attach an image"
       >
-        <HiOutlinePhotograph size={22} />
+        <HiOutlinePhotograph size={22} aria-hidden="true" />
         <input
           type="file"
           accept="image/*"
           onChange={onImageChange}
-          className="hidden"
+          disabled={sending}
+          className="sr-only"
         />
       </label>
       {selectedImageName ? (
@@ -301,29 +327,38 @@ export function ChatComposer({
       <input
         value={value}
         onChange={onChange}
-        className={`flex-1 min-w-0 rounded-full border border-slate-200 bg-slate-50/80 px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 focus:bg-white transition-shadow ${inputClassName}`}
+        disabled={sending}
+        aria-label="Write a message"
+        className={`flex-1 min-w-0 rounded-full border border-slate-200 bg-slate-50/80 px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/20 focus:bg-white transition-shadow disabled:opacity-60 ${inputClassName}`}
         placeholder={placeholder}
       />
       <button
         type="submit"
         className="shrink-0 p-3 rounded-full bg-gradient-to-br from-emerald-600 to-teal-700 text-white shadow-md shadow-emerald-600/25 hover:brightness-105 active:scale-95 transition-all disabled:opacity-40"
-        disabled={!String(value || "").trim() && !selectedImagePreview}
-        aria-label="Send"
+        disabled={
+          sending || (!String(value || "").trim() && !selectedImagePreview)
+        }
+        aria-label={sending ? "Sending message" : "Send message"}
+        aria-busy={sending || undefined}
       >
-        <AiOutlineSend size={20} />
+        <AiOutlineSend size={20} aria-hidden="true" />
       </button>
     </form>
   );
 }
 
-export function EmptyInboxIllustration({ title, body }) {
+export function EmptyInboxIllustration({ title, body, action }) {
   return (
     <div className={chatShell.emptyState}>
-      <div className="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-4 text-2xl font-bold">
+      <div
+        className="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-4 text-2xl font-bold"
+        aria-hidden="true"
+      >
         💬
       </div>
       <p className="font-medium text-slate-700">{title}</p>
       <p className="text-sm mt-1 max-w-xs">{body}</p>
+      {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );
 }

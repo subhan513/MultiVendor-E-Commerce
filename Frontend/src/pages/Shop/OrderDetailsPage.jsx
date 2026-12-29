@@ -1,15 +1,11 @@
-import React from 'react'
-import DashboardHeader from '../../components/Shop/DashboardHeader'
-import Footer from '../../components/Layout/Footer'
-import OrderDetails from "../../components/Shop/OrderDetails.jsx"
-const OrderDetailsPage = () => {
-  return (
-    <div>
-    <DashboardHeader/>
-    <OrderDetails/>
-    <Footer/>
-    </div>
-  )
-}
+import React from "react";
+import DashboardLayout from "../../components/Shop/DashboardLayout";
+import OrderDetails from "../../components/Shop/OrderDetails.jsx";
 
-export default OrderDetailsPage
+const OrderDetailsPage = () => (
+  <DashboardLayout active={2}>
+    <OrderDetails />
+  </DashboardLayout>
+);
+
+export default OrderDetailsPage;

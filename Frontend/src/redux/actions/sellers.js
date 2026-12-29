@@ -1,5 +1,6 @@
 import axios from "axios"
 import { server } from "../../server"
+import { getApiErrorMessage } from "../../utils/apiError";
 
 export const getAllSellers = () =>async (dispatch) => {
   try {
@@ -16,7 +17,7 @@ export const getAllSellers = () =>async (dispatch) => {
   } catch (error) {
      dispatch({
       type: "getAllSellerFailed",
-      payload: error.response.data.message,
+      payload: getApiErrorMessage(error),
     });
   }
 }

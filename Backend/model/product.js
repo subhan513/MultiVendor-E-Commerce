@@ -59,7 +59,7 @@ originalPrice : {
      },
      createdAt : {
       type : Date,
-      default : Date.now()
+      default : Date.now
      }
     }
   ],
@@ -76,7 +76,7 @@ originalPrice : {
   },
   createdAt : {
     type : Date,
-    default : Date.now(),
+    default : Date.now,
   }
 })
 

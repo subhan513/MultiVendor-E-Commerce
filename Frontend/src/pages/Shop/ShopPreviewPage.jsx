@@ -1,20 +1,20 @@
-import React from 'react'
-import styles from '../../styles/styles'
-import ShopInfo from '../../components/ShopInfo/ShopInfo.jsx'
-import ShopProfileData from '../../components/ShopProfileData/ShopProfileData.jsx'
-const ShopPreviewPage = () => {
-  return (
-    <div className={`${styles.section} bg-[#f5f5f5] `}>
-    <div className="w-full flex py-10 justify-between">
-      <div className='w-[25%] bg-[#fff] rounded-[4px]  shadow-sm overflow-y-scroll h-[90vh] sticky top-2 left-0 z-10'>
-        <ShopInfo isOwner ={false}/>
-      </div>
-      <div className='w-[72%] rounded-[4px]'>
-        <ShopProfileData isOwner={false}/>
-      </div>
-    </div>
-    </div>
-  )
-}
+import React from "react";
+import ShopInfo from "../../components/ShopInfo/ShopInfo.jsx";
+import ShopProfileData from "../../components/ShopProfileData/ShopProfileData.jsx";
 
-export default ShopPreviewPage
+const ShopPreviewPage = () => (
+  <div className="bg-ink-50 min-h-screen">
+    <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="flex flex-col lg:flex-row gap-6 items-start">
+        <aside className="w-full lg:w-[320px] lg:shrink-0 bg-white rounded-2xl border border-ink-200/70 shadow-card lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto scrollbar-none">
+          <ShopInfo isOwner={false} />
+        </aside>
+        <main className="flex-1 min-w-0">
+          <ShopProfileData isOwner={false} />
+        </main>
+      </div>
+    </div>
+  </div>
+);
+
+export default ShopPreviewPage;

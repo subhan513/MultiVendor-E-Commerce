@@ -1,21 +1,15 @@
-import React from 'react'
-import DashboardHeader from '../../components/Shop/DashboardHeader'
-import DashboardSidebar from '../../components/Shop/DashboardSidebar'
-import CreateProduct from '../../components/Shop/CreateProduct'
-const ShopCreateProduct = () => {
-  return (
-    <div>
-      <DashboardHeader/>
-      <div className='flex items-center justify-between w-full'>
-        <div className='w-[80px] md:w-[330px]'>
-          <DashboardSidebar active={4}/>
-        </div>
-        <div className='w-full justify-center flex'>
-          <CreateProduct/>
-        </div>
-      </div>
-    </div>
-  )
-}
+import React from "react";
+import DashboardLayout from "../../components/Shop/DashboardLayout";
+import CreateProduct from "../../components/Shop/CreateProduct.jsx";
 
-export default ShopCreateProduct
+const ShopCreateProduct = () => (
+  <DashboardLayout
+    active={4}
+    title="Create product"
+    subtitle="Add a new product to your catalogue."
+  >
+    <CreateProduct />
+  </DashboardLayout>
+);
+
+export default ShopCreateProduct;

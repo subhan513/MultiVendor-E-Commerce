@@ -13,36 +13,51 @@ const {
 const Order = require("../model/order");
 router.post(
   "/create-product",
+  // Without this guard any caller could create a product under any shop
+  // simply by posting that shop's id.
+  isSellerAuthenticated,
   upload.array("images"),
   catchAsyncErrors(async (req, res, next) => {
     try {
-      const shopId = req.body.shopId;
+      // Trust the authenticated seller, not a client-supplied shopId.
+      const shopId = req.seller?._id || req.body.shopId;
       const shop = await Shop.findById(shopId);
-      if (!shop) {
-        return next(new ErrorHandler("Shop Not Found", 400));
-      } else {
-        let images = [];
 
-        const results = await uploadMultiple(req.files,"ecommerce_uploads");
-        images = results.map((result)=>{
-          return {
-            public_id : result.public_id,
-            url : result.secure_url
-          }
-        })
-        const productData = {
-          ...req.body,
-          images,
-          shop
-        }
-        const product = await Product.create(productData);
-        res.status(201).json({
-          success: true,
-          product,
-        });
+      if (!shop) {
+        return next(new ErrorHandler("Shop not found", 404));
       }
+
+      if (!Array.isArray(req.files) || req.files.length === 0) {
+        return next(
+          new ErrorHandler("Please upload at least one product image", 400),
+        );
+      }
+
+      const results = await uploadMultiple(req.files, "ecommerce_uploads");
+      const images = results.map((result) => ({
+        public_id: result.public_id,
+        url: result.secure_url,
+      }));
+
+      const productData = {
+        ...req.body,
+        images,
+        shop,
+        shopId: shop._id,
+      };
+
+      const product = await Product.create(productData);
+
+      res.status(201).json({
+        success: true,
+        message: "Product created successfully",
+        product,
+      });
     } catch (error) {
-      return next(new ErrorHandler(error.response.data.message));
+      // This read `error.response.data.message`, an axios-shaped path that
+      // does not exist on a server-side error, so the catch itself threw a
+      // TypeError and the real failure was never reported.
+      return next(new ErrorHandler(error.message, 400));
     }
   }),
 );

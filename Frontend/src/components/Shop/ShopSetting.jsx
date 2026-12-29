@@ -1,170 +1,281 @@
-import React, { useState } from "react";
-import { useSelector } from "react-redux";
-import { backend_Url, server } from "../../server";
-import { AiOutlineCamera } from "react-icons/ai";
-import styles from "../../styles/styles";
+import React, { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import axios from "axios";
+import { AiOutlineCamera } from "react-icons/ai";
 import { toast } from "react-toastify";
-import store from "../../redux/store";
+import { server } from "../../server";
 import { loadSeller } from "../../redux/actions/user";
+import { getApiErrorMessage } from "../../utils/apiError";
+import { Button, Card, Input, Skeleton, Textarea } from "../ui";
+import { Avatar } from "./dashboardUi";
+import { MAX_IMAGE_BYTES } from "./useImagePicker";
+
+const FormSection = ({ title, description, children }) => (
+  <Card className="p-5 sm:p-6">
+    <div className="mb-5">
+      <h2 className="text-base font-semibold text-ink-900">{title}</h2>
+      {description && (
+        <p className="text-sm text-ink-500 mt-0.5">{description}</p>
+      )}
+    </div>
+    <div className="space-y-4">{children}</div>
+  </Card>
+);
 
 const ShopSetting = () => {
-  const { seller } = useSelector((state) => state.seller);
-  const [avatar, setAvatar] = useState();
-  const [name, setName] = useState(seller && seller.name);
-  const [description, setDescription] = useState(
-    seller && seller.description ? seller.description : ""
-  );
-  const [address, setAddress] = useState(seller && seller.address);
-  const [phoneNumber, setPhoneNumber] = useState(seller && seller.phoneNumber);
-  const [zipCode, setZipcode] = useState(seller && seller.zipCode);
-  
-  const handleChange = async(e) => {
-    e.preventDefault();
-    const file = e.target.files[0];
-    setAvatar(file)
+  const dispatch = useDispatch();
+  const { seller, loading } = useSelector((state) => state.seller);
+
+  const [avatarPreview, setAvatarPreview] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [values, setValues] = useState({
+    name: "",
+    description: "",
+    address: "",
+    phoneNumber: "",
+    zipCode: "",
+  });
+
+  const sellerId = seller?._id;
+
+  // `seller` arrives after the first render, so seed the form once it lands.
+  useEffect(() => {
+    if (!seller) return;
+    setValues({
+      name: seller.name || "",
+      description: seller.description || "",
+      address: seller.address || "",
+      phoneNumber: seller.phoneNumber ? String(seller.phoneNumber) : "",
+      zipCode: seller.zipCode ? String(seller.zipCode) : "",
+    });
+  }, [sellerId, seller]);
+
+  // Object URLs for the local avatar preview must be released.
+  useEffect(() => {
+    if (!avatarPreview) return undefined;
+    return () => URL.revokeObjectURL(avatarPreview);
+  }, [avatarPreview]);
+
+  const setField = (key, value) => {
+    setValues((prev) => ({ ...prev, [key]: value }));
+    setErrors((prev) => ({ ...prev, [key]: undefined }));
+  };
+
+  const handleAvatarChange = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast.error("Choose an image file (JPG, PNG, WEBP or GIF).");
+      return;
+    }
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast.error("That image is larger than 5 MB. Please pick a smaller one.");
+      return;
+    }
+
+    setAvatarPreview(URL.createObjectURL(file));
+    setUploading(true);
 
     const formData = new FormData();
-    formData.append("image",e.target.files[0]);
-    await axios.put(`${server}/shop/update-shop-profile`,formData,{
-      headers : {
-        "Content-Type" : "multipart/form-data"
-      },
-      withCredentials : true
-    }).then((res)=>{
-      store.dispatch(loadSeller())
-      toast.success(res.data.message)
-    }).catch((error)=>{
-      toast.error(error.response.data.message)
-    })
-  };
-  const updateHandler = async (e) => {
-    e.preventDefault();
+    formData.append("image", file);
 
-     await axios
-      .put(
+    try {
+      await axios.put(`${server}/shop/update-shop-profile`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+        withCredentials: true,
+      });
+      toast.success("Shop photo updated.");
+      dispatch(loadSeller());
+    } catch (error) {
+      setAvatarPreview(null);
+      toast.error(getApiErrorMessage(error, "Could not update your photo."));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const validate = () => {
+    const next = {};
+    if (!values.name.trim()) next.name = "Your shop needs a name.";
+    if (!values.address.trim()) next.address = "Add a shop address.";
+
+    const digits = values.phoneNumber.replace(/\D/g, "");
+    if (!values.phoneNumber.trim()) {
+      next.phoneNumber = "Add a contact number.";
+    } else if (digits.length < 7) {
+      next.phoneNumber = "That phone number looks too short.";
+    }
+
+    if (!values.zipCode.trim()) {
+      next.zipCode = "Add a zip or postal code.";
+    } else if (!/^\d{3,10}$/.test(values.zipCode.trim())) {
+      next.zipCode = "Use 3–10 digits.";
+    }
+
+    setErrors(next);
+    return Object.keys(next).length === 0;
+  };
+
+  const updateHandler = async (event) => {
+    event.preventDefault();
+    if (submitting) return;
+    if (!validate()) {
+      toast.error("Please fix the highlighted fields.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await axios.put(
         `${server}/shop/update-seller-info`,
         {
-          name,
-          address,
-          zipCode,
-          phoneNumber,
-          description,
+          name: values.name.trim(),
+          address: values.address.trim(),
+          zipCode: values.zipCode.trim(),
+          phoneNumber: values.phoneNumber.trim(),
+          description: values.description.trim(),
         },
-        { withCredentials: true }
-      )
-      .then((res) => {
-        toast.success("Shop info updated succesfully!");
-        store.dispatch(loadSeller());
-      })
-      .catch((error) => {
-        toast.error(error.response.data.message);
-      });
+        { withCredentials: true },
+      );
+      toast.success("Shop details saved.");
+      dispatch(loadSeller());
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Could not save your changes."));
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
+  if (!seller && loading) {
+    return (
+      <div className="max-w-3xl space-y-5">
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
   }
-  
+
   return (
-    <div className="w-full max-w-4xl mx-auto">
-      <div className="flex flex-col justify-center">
-        <div className="w-full flex items-center justify-center mb-8">
+    <div className="max-w-3xl space-y-5">
+      <Card className="p-5 sm:p-6">
+        <div className="flex flex-col sm:flex-row items-center gap-5">
           <div className="relative">
-            <img
-              src={avatar ? URL.createObjectURL(avatar) : `${seller.avatar.url}`}
-              className="w-[200px] h-[200px] rounded-full cursor-pointer object-cover"
-              alt="Shop avatar"
-            />
-            <div className="absolute bottom-0 right-0 bg-white p-2 rounded-full shadow cursor-pointer">
-              <input
-                type="file"
-                id="image"
-                className="hidden"
-                onChange={handleChange}
+            {avatarPreview ? (
+              <img
+                src={avatarPreview}
+                alt="New shop photo preview"
+                className="w-28 h-28 rounded-full object-cover"
               />
-              <label htmlFor="image">
-                <AiOutlineCamera />
-              </label>
-            </div>
+            ) : (
+              <Avatar
+                src={seller?.avatar?.url}
+                name={seller?.name}
+                size={112}
+                className="text-2xl"
+              />
+            )}
+            <input
+              type="file"
+              id="shop-avatar"
+              className="sr-only"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              onChange={handleAvatarChange}
+            />
+            <label
+              htmlFor="shop-avatar"
+              aria-label="Change shop photo"
+              title="Change shop photo"
+              className="absolute bottom-0 right-0 w-9 h-9 rounded-full bg-white border border-ink-200 shadow-card flex items-center justify-center cursor-pointer text-ink-600 hover:text-brand-600 transition"
+            >
+              <AiOutlineCamera size={18} aria-hidden="true" />
+            </label>
+          </div>
+
+          <div className="text-center sm:text-left">
+            <h2 className="text-lg font-semibold text-ink-900">
+              {seller?.name || "Your shop"}
+            </h2>
+            <p className="text-sm text-ink-500 mt-0.5">
+              {seller?.email || "—"}
+            </p>
+            <p className="text-xs text-ink-400 mt-2">
+              {uploading
+                ? "Uploading your new photo…"
+                : "Square images work best. Up to 5 MB."}
+            </p>
           </div>
         </div>
-        
-        <form
-          className="flex flex-col items-center p-4"
-          onSubmit={updateHandler}
+      </Card>
+
+      <form onSubmit={updateHandler} className="space-y-5" noValidate>
+        <FormSection
+          title="Shop profile"
+          description="This is what customers see on your shop page."
         >
-          <div className="w-full md:w-[80%] lg:w-[70%] space-y-5">
-            <div>
-              <label className="block pb-2 font-medium">Shop Name</label>
-              <input
-                type="text"
-                placeholder={`${seller.name}`}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className={`${styles.input} w-full`}
-                required
-              />
-            </div>
-            
-            <div>
-              <label className="block pb-2 font-medium">Shop description</label>
-              <textarea
-                placeholder={`${
-                  seller?.description
-                    ? seller.description
-                    : "Enter your shop description"
-                }`}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                className={`${styles.input} w-full min-h-[100px]`}
-                rows={4}
-              />
-            </div>
-            
-            <div>
-              <label className="block pb-2 font-medium">Shop Address</label>
-              <input
-                type="text"
-                placeholder={seller?.address}
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                className={`${styles.input} w-full`}
-                required
-              />
-            </div>
+          <Input
+            label="Shop name"
+            required
+            value={values.name}
+            error={errors.name}
+            onChange={(event) => setField("name", event.target.value)}
+          />
+          <Textarea
+            label="Shop description"
+            rows={5}
+            value={values.description}
+            placeholder="Tell shoppers what you sell and what makes your shop different."
+            onChange={(event) => setField("description", event.target.value)}
+          />
+        </FormSection>
 
-            <div>
-              <label className="block pb-2 font-medium">Shop Phone Number</label>
-              <input
-                type="tel"
-                placeholder={seller?.phoneNumber}
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                className={`${styles.input} w-full`}
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block pb-2 font-medium">Shop Zip Code</label>
-              <input
-                type="text"
-                placeholder={seller?.zipCode}
-                value={zipCode}
-                onChange={(e) => setZipcode(e.target.value)}
-                className={`${styles.input} w-full`}
-                required
-              />
-            </div>
-
-            <div>
-              <input
-                type="submit"
-                value="Update Shop"
-                className={`${styles.input} w-full h-14 bg-[green] text-white cursor-pointer hover:bg-[crimson]/80 rounded-full`}
-              />
-            </div>
+        <FormSection
+          title="Contact & location"
+          description="Used on invoices and for delivery coordination."
+        >
+          <Input
+            label="Shop address"
+            required
+            value={values.address}
+            error={errors.address}
+            onChange={(event) => setField("address", event.target.value)}
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Phone number"
+              required
+              type="tel"
+              value={values.phoneNumber}
+              error={errors.phoneNumber}
+              onChange={(event) => setField("phoneNumber", event.target.value)}
+            />
+            <Input
+              label="Zip / postal code"
+              required
+              inputMode="numeric"
+              value={values.zipCode}
+              error={errors.zipCode}
+              onChange={(event) => setField("zipCode", event.target.value)}
+            />
           </div>
-        </form>
-      </div>
+        </FormSection>
+
+        <div className="flex items-center justify-end gap-3">
+          <Button
+            variant="secondary"
+            to={seller?._id ? `/shop/${seller._id}` : "/dashboard"}
+            disabled={submitting}
+          >
+            View shop page
+          </Button>
+          <Button type="submit" loading={submitting}>
+            Save changes
+          </Button>
+        </div>
+      </form>
     </div>
   );
 };

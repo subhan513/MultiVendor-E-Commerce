@@ -1,68 +1,123 @@
 import React from "react";
-import styles from "../../styles/styles";
-import CountDown from "./CountDown.jsx";
 import { Link } from "react-router-dom";
-import { backend_Url } from "../../server.js";
 import { useSelector } from "react-redux";
-import {toast} from "react-toastify"
-import store from "../../redux/store.js"
-import {addToCart} from "../../redux/actions/cart.js"
+import { toast } from "react-toastify";
+import { AiOutlineShoppingCart } from "react-icons/ai";
+import CountDown from "./CountDown.jsx";
+import store from "../../redux/store.js";
+import { addToCart } from "../../redux/actions/cart.js";
+import { Badge } from "../ui/index.jsx";
+import {
+  discountPercent,
+  formatPrice,
+  onImageError,
+  productImage,
+  safeSold,
+  safeStock,
+} from "../Route/storefront";
+
 const EventCard = ({ data }) => {
+  const { cartItems } = useSelector((state) => state.cart);
 
-  const {cartItems} = useSelector((state)=>state.cart)
+  if (!data) return null;
 
- const addToCartHandler = (data) =>{
-  const isItemExists  = cartItems && cartItems.find((item)=>item._id === data._id);
-  if(isItemExists){
-    toast.error("Item Already in the Cart")
-  }
-  else {
-    if(data.stock <1){
-      toast.error("Product Stock Limited")
+  const stock = safeStock(data.stock);
+  const sold = safeSold(data.sold_out);
+  const saving = discountPercent(data.originalPrice, data.discountPrice);
+  const name = typeof data.name === "string" ? data.name : "Event product";
+
+  const addToCartHandler = () => {
+    const alreadyInCart = cartItems && cartItems.find((item) => item._id === data._id);
+
+    if (alreadyInCart) {
+      toast.error("This item is already in your cart");
+      return;
     }
-    else {
-      const cartData = {...data,qty :1};
-      store.dispatch(addToCart(cartData));
-      toast.success("Item has been added to Cart Successfully")
+    if (stock < 1) {
+      toast.error("This product is out of stock");
+      return;
     }
-  }
-  }
+
+    store.dispatch(addToCart({ ...data, qty: 1 }));
+    toast.success("Item added to cart");
+  };
+
   return (
-    <>
-      <div
-        className={`w-full block bg-white rounded-lg lg:flex p-2 mb-12 shadow-sm`}
-      >
-        <div className="w-full lg:w-[50%] ml-16 mt-12">
-          <img src={`${data?.images[0]?.url}`} alt="" />
+    <article className="mb-6 overflow-hidden rounded-2xl border border-ink-200/70 bg-white shadow-card transition duration-300 hover:shadow-lift">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="relative flex items-center justify-center bg-ink-50 p-6 lg:p-10">
+          <img
+            src={productImage(data)}
+            onError={onImageError}
+            alt={name}
+            loading="lazy"
+            className="max-h-[280px] w-full object-contain"
+          />
+          {saving > 0 && (
+            <span className="absolute left-4 top-4 rounded-full bg-accent-500 px-3 py-1 text-xs font-bold text-white shadow-soft">
+              Save {saving}%
+            </span>
+          )}
         </div>
-        <div className="w-full lg:w-[50%] flex flex-col justify-center mr-4">
-          <h2 className={`${styles.productTitle}`}>{data?.name}</h2>
-          <p>{data?.description}</p>
-          <div className="flex py-2 justify-between">
-            <div className="flex">
-              <h5 className="font-[500] text-[18px] text-[#d55b45] pr-3 line-through">
-                {data?.originalPrice}
-              </h5>
-              <h5 className="font-bold text-[20px] text-[#333] font-Roboto">
-                {data?.discountPrice}
-              </h5>
-            </div>
-            <span className="pr-3 font-[400] text-[17px] text-[#44a55e]">
-              {data?.sold_out} sold
+
+        <div className="flex flex-col justify-center p-6 lg:p-8">
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <Badge tone="brand">Limited-time event</Badge>
+            {stock > 0 ? (
+              <Badge tone="success">{stock} in stock</Badge>
+            ) : (
+              <Badge tone="danger">Sold out</Badge>
+            )}
+          </div>
+
+          <h2 className="font-display text-xl font-semibold tracking-tight text-ink-900 md:text-2xl">
+            {name}
+          </h2>
+
+          {data.description && (
+            <p className="mt-2 line-clamp-2-safe text-sm leading-relaxed text-ink-500">
+              {data.description}
+            </p>
+          )}
+
+          <div className="mt-4 flex flex-wrap items-baseline gap-3">
+            <span className="text-2xl font-bold text-ink-900">
+              {formatPrice(data.discountPrice ?? data.originalPrice)}
+            </span>
+            {saving > 0 && (
+              <span className="text-[15px] font-medium text-ink-400 line-through">
+                {formatPrice(data.originalPrice)}
+              </span>
+            )}
+            <span className="ml-auto text-sm font-medium text-emerald-600">
+              {sold} sold
             </span>
           </div>
-          <CountDown data={data} />
-          <div className={`flex items-center gap-4`}>
-            <Link to={`/product/${data?._id}?isEvents=True`}>
-              <div className={`${styles.button} text-white`}>See Details</div>
+
+          <div className="mt-5">
+            <CountDown data={data} />
+          </div>
+
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <Link
+              to={`/product/${data._id}?isEvents=true`}
+              className="inline-flex h-11 items-center justify-center rounded-xl border border-ink-200 bg-white px-5 text-sm font-semibold text-ink-700 shadow-soft transition hover:border-ink-300 hover:bg-ink-50 active:scale-[0.98]"
+            >
+              See details
             </Link>
-            <div className={`${styles.button} text-white`} onClick={()=>addToCartHandler(data)}>
-              Add To Cart
-            </div>
+            <button
+              type="button"
+              onClick={addToCartHandler}
+              disabled={stock < 1}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 text-sm font-semibold text-white shadow-card transition hover:bg-brand-700 hover:shadow-lift active:scale-[0.98] disabled:pointer-events-none disabled:opacity-60"
+            >
+              Add to cart
+              <AiOutlineShoppingCart aria-hidden="true" />
+            </button>
           </div>
         </div>
       </div>
-    </>
+    </article>
   );
 };
 

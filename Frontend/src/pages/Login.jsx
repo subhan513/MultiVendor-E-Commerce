@@ -1,11 +1,6 @@
-import React, { useEffect } from 'react'
-import Login from "../components/Login/Login.jsx"
-const LoginPage = () => {
-  return (
-    <div>
-      <Login/>
-    </div>
-  )
-}
+import React from "react";
+import Login from "../components/Login/Login.jsx";
 
-export default LoginPage
+const LoginPage = () => <Login />;
+
+export default LoginPage;

@@ -10,6 +10,7 @@ const Product = require("../model/product");
 
 router.post(
   "/create-order",
+  isAuthenticated,
   catchAsyncErrors(async (req, res, next) => {
     try {
       const { cartItems, shippingAddress, user, totalPrice, paymentInfo } = req.body;
@@ -119,7 +120,7 @@ router.put('/update-order-status/:id',isSellerAuthenticated,catchAsyncErrors(asy
   }
 }))
 
-router.put('/refund-Status/:id',catchAsyncErrors(async (req,res,next) => {
+router.put('/refund-Status/:id',isAuthenticated,catchAsyncErrors(async (req,res,next) => {
   try {
     const order = await Order.findById(req.params.id);
     if(!order){
@@ -139,32 +140,42 @@ router.put('/refund-Status/:id',catchAsyncErrors(async (req,res,next) => {
 
 router.put('/refund-order-success/:id',isSellerAuthenticated,catchAsyncErrors(async (req,res,next) => {
   try {
-    const order = await Order.findById(req.parma.id);
-    if(!order){
-      return next(new ErrorHandler("Order Not Found",500));
-    }
-    order.status = req.body.status;
+    // `req.parma.id` was a typo for `req.params.id`: reading `.id` of
+    // undefined threw immediately, so approving a refund always returned 500.
+    const order = await Order.findById(req.params.id);
 
+    if (!order) {
+      return next(new ErrorHandler("Order not found", 404));
+    }
+
+    order.status = req.body.status;
     await order.save();
 
-    res.status(200).json({
-      succes : true,
-      message :" Order Refunded SuccessFully"
-    })
-    if(req.body.status === "Refund Success"){
-      order.cart.forEach(async(o)=>{
-        await updateOrder(o._id,o.qty);
-    })
-    }
-     async function updateOrder(id,qty){
-      const product = await Product.findById(id);
-      product.stock+=qty;
-      product.sold_out-=qty; 
+    // Restock BEFORE responding. The original replied first and then ran
+    // `cart.forEach(async ...)`, which does not await its callbacks, so the
+    // handler returned while the stock writes were still in flight — and any
+    // failure in them surfaced as an unhandled rejection.
+    if (req.body.status === "Refund Success") {
+      await Promise.all(
+        (order.cart || []).map(async (item) => {
+          const product = await Product.findById(item._id);
+          if (!product) return; // product since deleted; nothing to restock
 
-    await product.save({validateBeforeSave : false})
+          product.stock += item.qty;
+          product.sold_out = Math.max(0, product.sold_out - item.qty);
+
+          await product.save({ validateBeforeSave: false });
+        }),
+      );
     }
+
+    res.status(200).json({
+      success: true, // was the misspelled `succes`, which no client could read
+      message: "Order refunded successfully",
+      order,
+    });
   } catch (error) {
-    return next(new ErrorHandler(error.message,500));
+    return next(new ErrorHandler(error.message, 500));
   }
 }))
 

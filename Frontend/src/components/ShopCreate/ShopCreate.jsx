@@ -1,240 +1,304 @@
-import { React, useState } from "react";
-import { AiOutlineEye, AiOutlineEyeInvisible } from "react-icons/ai";
-import styles from "../../styles/styles";
-import { Link} from "react-router-dom";
+/**
+ * Seller sign-up.
+ *
+ * Posts multipart/form-data to `/shop/shop-create`; the avatar field is named
+ * "avatar" because that route uses `upload.single("avatar")`. The buyer form
+ * uses "file" on purpose — the two names are not interchangeable.
+ *
+ * The endpoint answers `{ success: true }` with no `message`, so the success
+ * copy is written here rather than read off the response.
+ */
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import axios from "axios";
-import { server } from "../../server";
 import { toast } from "react-toastify";
-import { RxAvatar } from "react-icons/rx";
-import {useNavigate} from "react-router-dom"
+import { FiHash, FiLock, FiMail, FiMapPin, FiPhone, FiShoppingBag } from "react-icons/fi";
+
+import { Button, Input, PasswordToggle } from "../ui";
+import { server } from "../../server";
+import { getApiErrorMessage } from "../../utils/apiError";
+import {
+  AuthNotice,
+  AuthShell,
+  AvatarPicker,
+  compactErrors,
+  useAvatarUpload,
+  validateEmail,
+  validatePassword,
+  validatePhone,
+  validateRequired,
+  validateZip,
+} from "../Login/Login.jsx";
 
 const ShopCreate = () => {
-  const [email, setEmail] = useState("");
   const [name, setName] = useState("");
-  const [phoneNumber, setPhoneNumber] = useState();
+  const [email, setEmail] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [address, setAddress] = useState("");
-  const [zipCode, setZipCode] = useState();
-  const [avatar, setAvatar] = useState();
+  const [zipCode, setZipCode] = useState("");
   const [password, setPassword] = useState("");
   const [visible, setVisible] = useState(false);
- const handleSubmit = async (e) => {
-  e.preventDefault();
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [sentTo, setSentTo] = useState("");
 
-  const formData = new FormData();
-  formData.append("name", name);
-  formData.append("email", email);
-  formData.append("password", password);
-  formData.append("address", address);
-  formData.append("phoneNumber", phoneNumber);
-  formData.append("zipCode", zipCode);
-  formData.append("avatar", avatar);
+  const avatar = useAvatarUpload();
 
-  try {
-    const res = await axios.post(`${server}/shop/shop-create`, formData, {
-      headers: { "Content-Type": "multipart/form-data" },
-      withCredentials : true
+  const clearError = (field) =>
+    setErrors((prev) => (prev[field] ? { ...prev, [field]: "" } : prev));
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (submitting) return; // guard double submits
+
+    const nextErrors = compactErrors({
+      name: validateRequired(name, "Shop name"),
+      email: validateEmail(email),
+      phoneNumber: validatePhone(phoneNumber),
+      address: validateRequired(address, "Address"),
+      zipCode: validateZip(zipCode),
+      password: validatePassword(password),
     });
-    toast.success(res.data.message);
-    
-  } catch (error) {
-    toast.error(error.response?.data?.message || "Something went wrong");
-  }
-};
-  const handleFileInputChange = (e) => {
-    const file = e.target.files[0];
-    setAvatar(file);
+    setErrors(nextErrors);
+    setFormError("");
+    if (Object.keys(nextErrors).length || avatar.error) return;
+
+    const formData = new FormData();
+    formData.append("name", name.trim());
+    formData.append("email", email.trim());
+    formData.append("password", password);
+    formData.append("address", address.trim());
+    formData.append("phoneNumber", phoneNumber.trim());
+    formData.append("zipCode", zipCode.trim());
+    // Only append a real File — appending `undefined` sends the string
+    // "undefined" to multer and breaks the upload.
+    if (avatar.file) formData.append("avatar", avatar.file);
+
+    setSubmitting(true);
+    try {
+      await axios.post(`${server}/shop/shop-create`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+        withCredentials: true,
+      });
+
+      const shopEmail = email.trim();
+      setSentTo(shopEmail);
+      toast.success(`Shop created. Check ${shopEmail} to activate it.`);
+      setName("");
+      setEmail("");
+      setPhoneNumber("");
+      setAddress("");
+      setZipCode("");
+      setPassword("");
+      avatar.clear();
+    } catch (error) {
+      const message = getApiErrorMessage(
+        error,
+        "We couldn't create your shop. Please check the details and try again.",
+      );
+      setFormError(message);
+      toast.error(message);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center items-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-          Register as a seller
-        </h2>
-      </div>
-      <div className="mt-8 md:w-[50%] w-full">
-        <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
-          <form className="space-y-6" onSubmit={handleSubmit}>
-            <div>
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium text-gray-700"
-              >
-                Shop Name
-              </label>
-              <div className="mt-1">
-                <input
-                  type="name"
-                  name="name"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                />
-              </div>
-            </div>
+  if (sentTo) {
+    return (
+      <AuthShell
+        variant="seller"
+        title="Almost there — activate your shop"
+        subtitle="One click and your storefront is live."
+      >
+        <AuthNotice tone="success" title="Activation email sent.">
+          We emailed an activation link to <strong>{sentTo}</strong>. Open it to
+          finish creating your shop, then sign in to your dashboard.
+        </AuthNotice>
 
-            <div>
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium text-gray-700"
-              >
-                Phone Number
-              </label>
-              <div className="mt-1">
-                <input
-                  type="number"
-                  name="phone-number"
-                  required
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                  className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium text-gray-700"
-              >
-                Email address
-              </label>
-              <div className="mt-1">
-                <input
-                  type="email"
-                  name="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium text-gray-700"
-              >
-                Address
-              </label>
-              <div className="mt-1">
-                <input
-                  type="address"
-                  name="address"
-                  required
-                  value={address}
-                  onChange={(e) => setAddress(e.target.value)}
-                  className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="email"
-                className="block text-sm font-medium text-gray-700"
-              >
-                Zip Code
-              </label>
-              <div className="mt-1">
-                <input
-                  type="number"
-                  name="zipcode"
-                  required
-                  value={zipCode}
-                  onChange={(e) => setZipCode(e.target.value)}
-                  className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="password"
-                className="block text-sm font-medium text-gray-700"
-              >
-                Password
-              </label>
-              <div className="mt-1 relative">
-                <input
-                  type={visible ? "text" : "password"}
-                  name="password"
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm"
-                />
-                {visible ? (
-                  <AiOutlineEye
-                    className="absolute right-2 top-2 cursor-pointer"
-                    size={25}
-                    onClick={() => setVisible(false)}
-                  />
-                ) : (
-                  <AiOutlineEyeInvisible
-                    className="absolute right-2 top-2 cursor-pointer"
-                    size={25}
-                    onClick={() => setVisible(true)}
-                  />
-                )}
-              </div>
-            </div>
-
-            <div>
-              <label
-                htmlFor="avatar"
-                className="block text-sm font-medium text-gray-700"
-              ></label>
-              <div className="mt-2 flex items-center">
-                <span className="inline-block h-8 w-8 rounded-full overflow-hidden">
-                  {avatar ? (
-                    <img
-                      src={avatar}
-                      alt="avatar"
-                      className="h-full w-full object-cover rounded-full"
-                    />
-                  ) : (
-                    <RxAvatar className="h-8 w-8" />
-                  )}
-                </span>
-                <label
-                  htmlFor="file-input"
-                  className="ml-5 flex items-center justify-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
-                >
-                  <span>Upload a file</span>
-                  <input
-                    type="file"
-                    name="avatar"
-                    id="file-input"
-                    onChange={handleFileInputChange}
-                    className="sr-only"
-                  />
-                </label>
-              </div>
-            </div>
-
-            <div>
-              <button
-                type="submit"
-                className="group relative w-full h-[40px] flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white  bg-blue-700"
-              >
-                Submit
-              </button>
-            </div>
-            <div className={`${styles.noramlFlex} w-full`}>
-              <h4>Already have an account?</h4>
-              <Link to="/shop-login" className="text-blue-600 pl-2">
-                Sign in
-              </Link>
-            </div>
-          </form>
+        <div className="mt-6 space-y-3">
+          <Button to="/shop-login" fullWidth size="lg">
+            Go to shop sign in
+          </Button>
+          <Button
+            variant="secondary"
+            fullWidth
+            size="lg"
+            onClick={() => setSentTo("")}
+          >
+            Register another shop
+          </Button>
         </div>
-      </div>
-    </div>
+
+        <p className="mt-5 text-center text-xs text-ink-500">
+          No email after a few minutes? Check your spam folder, then register
+          again with the same address.
+        </p>
+      </AuthShell>
+    );
+  }
+
+  return (
+    <AuthShell
+      variant="seller"
+      title="Create your shop"
+      subtitle="Set up your storefront, list your first products and start selling on Shopo."
+      footer={
+        <>
+          Already have a shop?{" "}
+          <Link
+            to="/shop-login"
+            className="font-semibold text-brand-700 hover:text-brand-800"
+          >
+            Sign in
+          </Link>
+          <span className="mx-2 text-ink-300">·</span>
+          <Link
+            to="/login"
+            className="font-semibold text-brand-700 hover:text-brand-800"
+          >
+            Sign in as a buyer
+          </Link>
+        </>
+      }
+    >
+      <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+        {formError && <AuthNotice tone="error">{formError}</AuthNotice>}
+
+        <Input
+          label="Shop name"
+          type="text"
+          name="name"
+          autoComplete="organization"
+          placeholder="Cooper & Co."
+          leftIcon={<FiShoppingBag aria-hidden="true" />}
+          value={name}
+          error={errors.name}
+          required
+          disabled={submitting}
+          onChange={(e) => {
+            setName(e.target.value);
+            clearError("name");
+          }}
+        />
+
+        <Input
+          label="Email address"
+          type="email"
+          name="email"
+          autoComplete="email"
+          inputMode="email"
+          placeholder="shop@example.com"
+          leftIcon={<FiMail aria-hidden="true" />}
+          value={email}
+          error={errors.email}
+          hint="We'll send your activation link here."
+          required
+          disabled={submitting}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            clearError("email");
+          }}
+        />
+
+        <Input
+          label="Phone number"
+          type="tel"
+          name="phoneNumber"
+          autoComplete="tel"
+          inputMode="tel"
+          placeholder="+91 98765 43210"
+          leftIcon={<FiPhone aria-hidden="true" />}
+          value={phoneNumber}
+          error={errors.phoneNumber}
+          required
+          disabled={submitting}
+          onChange={(e) => {
+            setPhoneNumber(e.target.value);
+            clearError("phoneNumber");
+          }}
+        />
+
+        <Input
+          label="Address"
+          type="text"
+          name="address"
+          autoComplete="street-address"
+          placeholder="12 Market Street, Mumbai"
+          leftIcon={<FiMapPin aria-hidden="true" />}
+          value={address}
+          error={errors.address}
+          required
+          disabled={submitting}
+          onChange={(e) => {
+            setAddress(e.target.value);
+            clearError("address");
+          }}
+        />
+
+        <Input
+          label="Zip / postal code"
+          type="text"
+          name="zipCode"
+          autoComplete="postal-code"
+          inputMode="numeric"
+          placeholder="400001"
+          leftIcon={<FiHash aria-hidden="true" />}
+          value={zipCode}
+          error={errors.zipCode}
+          required
+          disabled={submitting}
+          onChange={(e) => {
+            setZipCode(e.target.value);
+            clearError("zipCode");
+          }}
+        />
+
+        <Input
+          label="Password"
+          type={visible ? "text" : "password"}
+          name="password"
+          autoComplete="new-password"
+          placeholder="At least 6 characters"
+          leftIcon={<FiLock aria-hidden="true" />}
+          rightSlot={
+            <PasswordToggle
+              visible={visible}
+              onToggle={() => setVisible((v) => !v)}
+            />
+          }
+          value={password}
+          error={errors.password}
+          required
+          disabled={submitting}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            clearError("password");
+          }}
+        />
+
+        <AvatarPicker
+          id="shop-avatar-input"
+          name="avatar"
+          label="Shop logo (optional)"
+          preview={avatar.preview}
+          fileName={avatar.file?.name}
+          error={avatar.error}
+          onPick={avatar.onPick}
+          onDropFile={avatar.onDropFile}
+          onRemove={avatar.clear}
+          disabled={submitting}
+        />
+
+        <Button type="submit" fullWidth size="lg" loading={submitting}>
+          {submitting ? "Creating shop…" : "Create shop"}
+        </Button>
+
+        <p className="text-center text-xs leading-relaxed text-ink-500">
+          We&apos;ll email an activation link before your shop goes live.
+        </p>
+      </form>
+    </AuthShell>
   );
 };
 

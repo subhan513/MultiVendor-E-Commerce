@@ -1,226 +1,331 @@
-import React, { useState } from 'react'
-import {useSelector } from 'react-redux'
-import {useNavigate} from "react-router-dom"
-import { categoriesData } from '../../static/data';
-import { AiOutlinePlusCircle } from 'react-icons/ai';
-import store from "../../redux/store"
-import { createevent } from '../../redux/actions/event';
+import React, { useEffect, useMemo, useState } from "react";
+import { useDispatch, useSelector, useStore } from "react-redux";
+import { useNavigate } from "react-router-dom";
+import { AiOutlinePlusCircle } from "react-icons/ai";
 import { toast } from "react-toastify";
-import { useEffect } from 'react';
-const CreateEvent = () => {
-const {seller} = useSelector((state)=>state.seller);
-const {success,error} = useSelector((state)=>state.events);
-const navigate = useNavigate();
+import { categoriesData } from "../../static/data";
+import { createevent } from "../../redux/actions/event";
+import { Button, Card, Input, Select, Textarea } from "../ui";
+import { ImageDropzone } from "./ImagePicker";
+import { useImagePicker } from "./useImagePicker";
 
-const [images,setImages] = useState([]);
-const [name,setName] = useState("");
-const [description,setDescription] = useState("");
-const [category,setCategory] = useState("");
-const [tags,setTags] = useState("");
-const [originalPrice,setOriginalPrice] = useState("");
-const [discountPrice,setDiscountPrice] = useState("");
-const [stock,setStock] = useState("");
-const [startDate,setStartDate] = useState(null);
-const [endDate,setEndDate] = useState(null);
+const FormSection = ({ title, description, children }) => (
+  <Card className="p-5 sm:p-6">
+    <div className="mb-5">
+      <h2 className="text-base font-semibold text-ink-900">{title}</h2>
+      {description && (
+        <p className="text-sm text-ink-500 mt-0.5">{description}</p>
+      )}
+    </div>
+    <div className="space-y-4">{children}</div>
+  </Card>
+);
 
-useEffect(()=>{
-  if(error){
-    toast.error(error);
-  }
-  if(success){
-    toast.success("Event Created Successfully");
-    navigate("/dashboard");
-  }
-}, [error, success, navigate]);
-const handleSubmit = (e) =>{
-  e.preventDefault();
-  const newForm = new FormData();
-  images.forEach((image)=>{
-    newForm.append("images",image);
-  })
-  newForm.append("name",name);
-  newForm.append("description",description);
-  newForm.append("category",category);
-  newForm.append("tags",tags);
-  newForm.append("originalPrice",originalPrice);
-  newForm.append("discountPrice",discountPrice);
-  newForm.append("stock",stock);
-  newForm.append("shopId",seller._id);
-  newForm.append("startDate",startDate);
-  newForm.append("endDate",endDate);
-  store.dispatch(createevent(newForm));
-}
-
-const handleimageChange = (e)=>{
-  e.preventDefault();
-  const files = Array.from(e.target.files);
-  setImages((prevImages)=>[...prevImages, ...files])
-}
-
-
-const handleStartDateChange = (e) => {
-  const selectedDate = new Date(e.target.value);
-  setStartDate(selectedDate);
-  setEndDate(null); // reset end date
+const addDays = (isoDate, days) => {
+  const date = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return "";
+  date.setDate(date.getDate() + days);
+  return date.toISOString().slice(0, 10);
 };
 
-const handleEndDateChange = (e) =>{
-  const endDate = new Date(e.target.value);
-  setEndDate(endDate);
-}
+const CreateEvent = () => {
+  const dispatch = useDispatch();
+  const store = useStore();
+  const navigate = useNavigate();
+  const { seller } = useSelector((state) => state.seller);
 
-const today = new Date().toISOString().split("T")[0];
+  const {
+    images,
+    previews,
+    addFiles,
+    removeImage,
+    clearImages,
+    imageError,
+    setImageError,
+  } = useImagePicker();
 
-const minEndDate = startDate
-  ? new Date(startDate.getTime() + 3 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .split("T")[0]
-  : "";
+  const [values, setValues] = useState({
+    name: "",
+    description: "",
+    category: "",
+    tags: "",
+    originalPrice: "",
+    discountPrice: "",
+    stock: "",
+    startDate: "",
+    endDate: "",
+  });
+  const [errors, setErrors] = useState({});
+  const [submitting, setSubmitting] = useState(false);
 
+  const categories = useMemo(
+    () => (Array.isArray(categoriesData) ? categoriesData : []),
+    [],
+  );
+  const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
+  const minEndDate = values.startDate ? addDays(values.startDate, 1) : today;
+
+  useEffect(() => {
+    dispatch({ type: "clearErrors" });
+  }, [dispatch]);
+
+  const setField = (key, value) => {
+    setValues((prev) => {
+      // Changing the start date can invalidate an earlier end date.
+      if (key === "startDate" && prev.endDate && prev.endDate <= value) {
+        return { ...prev, startDate: value, endDate: "" };
+      }
+      return { ...prev, [key]: value };
+    });
+    setErrors((prev) => ({ ...prev, [key]: undefined }));
+  };
+
+  const validate = () => {
+    const next = {};
+    if (!values.name.trim()) next.name = "Event name is required.";
+    if (!values.description.trim()) {
+      next.description = "Describe what is on offer.";
+    } else if (values.description.trim().length < 20) {
+      next.description = "Use at least 20 characters.";
+    }
+    if (!values.category) next.category = "Pick a category.";
+
+    const discount = Number(values.discountPrice);
+    if (values.discountPrice === "") {
+      next.discountPrice = "Set the event price.";
+    } else if (!Number.isFinite(discount) || discount <= 0) {
+      next.discountPrice = "Enter a price greater than 0.";
+    }
+
+    if (values.originalPrice !== "") {
+      const original = Number(values.originalPrice);
+      if (!Number.isFinite(original) || original < 0) {
+        next.originalPrice = "Enter a valid amount.";
+      } else if (Number.isFinite(discount) && discount > original) {
+        next.originalPrice =
+          "The original price should be higher than the event price.";
+      }
+    }
+
+    const stock = Number(values.stock);
+    if (values.stock === "") {
+      next.stock = "Enter how many units are available.";
+    } else if (!Number.isInteger(stock) || stock < 0) {
+      next.stock = "Stock must be a whole number.";
+    }
+
+    if (!values.startDate) {
+      next.startDate = "Choose when the event starts.";
+    } else if (values.startDate < today) {
+      next.startDate = "The start date cannot be in the past.";
+    }
+
+    if (!values.endDate) {
+      next.endDate = "Choose when the event ends.";
+    } else if (values.startDate && values.endDate <= values.startDate) {
+      next.endDate = "The end date must be after the start date.";
+    }
+
+    if (images.length === 0) {
+      setImageError("Add at least one event image.");
+    }
+
+    setErrors(next);
+    return Object.keys(next).length === 0 && images.length > 0;
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    if (submitting) return;
+    if (!seller?._id) {
+      toast.error("Your seller session expired. Please sign in again.");
+      return;
+    }
+    if (!validate()) {
+      toast.error("Please fix the highlighted fields.");
+      return;
+    }
+
+    const newForm = new FormData();
+    images.forEach((image) => newForm.append("images", image));
+    newForm.append("name", values.name.trim());
+    newForm.append("description", values.description.trim());
+    newForm.append("category", values.category);
+    newForm.append("tags", values.tags.trim());
+    newForm.append("originalPrice", values.originalPrice);
+    newForm.append("discountPrice", values.discountPrice);
+    newForm.append("stock", values.stock);
+    newForm.append("shopId", seller._id);
+    newForm.append("startDate", values.startDate);
+    newForm.append("endDate", values.endDate);
+
+    setSubmitting(true);
+    try {
+      // The thunk reports through the store instead of throwing, so read the
+      // outcome once it settles rather than watching `success` in an effect —
+      // a stale `success` used to redirect this screen the moment it mounted.
+      await dispatch(createevent(newForm));
+      // `success` is the authoritative flag: the thunk can record a failure
+      // with an undefined message, which must not read as success.
+      const { error: createError, success } = store.getState().events;
+
+      if (createError || !success) {
+        toast.error(
+          createError || "Could not create that event. Please try again.",
+        );
+        dispatch({ type: "clearErrors" });
+        return;
+      }
+
+      toast.success("Event created successfully.");
+      clearImages();
+      dispatch({ type: "clearErrors" });
+      navigate("/dashboard-events");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
-    <div className=' mt-4 w-[90%] md:w-[50%] bg-white shadow h-[80vh] rounded-[4px] p-3 overflow-y-scroll'>
-      <h5 className='text-[30px] font-Poppins text-center'>
-        Create Event
-      </h5>
-      {/* {Create Product Form} */}
-    <form onSubmit={handleSubmit}>
-        <br />
-        <div>
-        <label className="pb-2">
-          Name <span className='text-red-500'>*</span>
-        </label>
-        <input type="text" name="name"
-        
-         className='mt-2 appearance-none block w-full px-3 border border-gray-300 rounded-[3px] placeholder-gray-400 focus:outline-none'
-         placeholder='Enter the Product Name'  value={name} onChange={(e)=>setName(e.target.value)} />
-         </div>
-<br />
-        <div>
-        <label className="pb-2">
-          Description <span className='text-red-500'>*</span>
-        </label>
-        <textarea
-        cols="30"
-        required
-        rows={8}
-        type="text" name="description"
-         className='mt-2 appearance-none block w-full px-3 border border-gray-300 rounded-[3px] placeholder-gray-400 focus:outline-none'
-         placeholder='Enter the Product Description'  value={description} onChange={(e)=>setDescription(e.target.value)}>
-          </textarea>
-         </div>
-         <br />
-         <div>
-          <label htmlFor="">
-            Category <span className='text-red-300'>*</span>
-          </label>
-          <select
-          className='w-full mt-2 border h-[35px] rounded-[5px]'
-          onChange={(e)=>setCategory(e.target.value)}
-          value={category}
+    <form onSubmit={handleSubmit} className="space-y-5 max-w-3xl" noValidate>
+      <FormSection
+        title="Event basics"
+        description="A time-boxed promotion shown on the storefront's events page."
+      >
+        <Input
+          label="Event name"
+          required
+          value={values.name}
+          error={errors.name}
+          placeholder="e.g. Winter clearance — headphones"
+          onChange={(event) => setField("name", event.target.value)}
+        />
+        <Textarea
+          label="Description"
+          required
+          rows={6}
+          value={values.description}
+          error={errors.description}
+          placeholder="What is included, and why it is a good deal…"
+          onChange={(event) => setField("description", event.target.value)}
+        />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Select
+            label="Category"
+            required
+            value={values.category}
+            error={errors.category}
+            onChange={(event) => setField("category", event.target.value)}
           >
-            <option value={"Choose a Category"}>Choose a Category</option>
-            {categoriesData && 
-            categoriesData.map((i,index)=>{
-              return <option value={i.title}>
-                {i.title}
+            <option value="">Choose a category</option>
+            {categories.map((item) => (
+              <option key={item?.id ?? item?.title} value={item?.title}>
+                {item?.title}
               </option>
-            })
-            }
-          </select>
-         </div>
-         <br />
-          <div>
-        <label className="pb-2">
-          Tags  <span className='text-red-500'>*</span>
-        </label>
-        <input type="text" name="tags"
-        
-         className='mt-2 appearance-none block w-full px-3 border border-gray-300 rounded-[3px] placeholder-gray-400 focus:outline-none'
-         placeholder='Enter the Product Tags'  value={tags} onChange={(e)=>setTags(e.target.value)} />
-         </div>
-         <br />
-          <div>
-        <label className="pb-2">
-          Original Price 
-        </label>
-        <input type="number" name="originalPrice"
-        
-         className='mt-2 appearance-none block w-full px-3 border border-gray-300 rounded-[3px] placeholder-gray-400 focus:outline-none'
-         placeholder='Enter the Product Original Price'  value={originalPrice} onChange={(e)=>setOriginalPrice(e.target.value)} />
-         </div>
-         <br />
-          <div>
-        <label className="pb-2">
-          Price (with Discount)  <span className='text-red-500'>*</span>
-        </label>
-        <input type="number" name="discountPrice"
-        
-         className='mt-2 appearance-none block w-full px-3 border border-gray-300 rounded-[3px] placeholder-gray-400 focus:outline-none'
-         placeholder='Enter the Product Discount Price'  value={discountPrice} onChange={(e)=>setDiscountPrice(e.target.value)} />
-         </div>
-         <br />
-          <div>
-        <label className="pb-2">
-          Stock  <span className='text-red-500'>*</span>
-        </label>
-        <input type="text" name="stock"
-        
-         className='mt-2 appearance-none block w-full px-3 border border-gray-300 rounded-[3px] placeholder-gray-400 focus:outline-none'
-         placeholder='Enter the Product Stock'  value={stock} onChange={(e)=>setStock(e.target.value)} />
-         </div>
-         <br />
-           <div>
-        <label className="pb-2">
-          Event Start Date<span className='text-red-500'>*</span>
-        </label>
-        <input type="date" name="start-date"
-        
-         className='mt-2 appearance-none block w-full px-3 border border-gray-300 rounded-[3px] placeholder-gray-400 focus:outline-none'
-         min={today}
-         placeholder='Enter the Event Start Date'  value={startDate ? startDate.toISOString().slice(0,10) : ""} onChange={handleStartDateChange} />
-         </div>
-         <br />
-           <div>
-        <label className="pb-2">
-          Event End Date  <span className='text-red-500'>*</span>
-        </label>
-        <input type="date" name="end-date"
-        id='end-date'
-         className='mt-2 appearance-none block w-full px-3 border border-gray-300 rounded-[3px] placeholder-gray-400 focus:outline-none'
-         min={minEndDate}
-         placeholder='Enter the Event End Date'  value={endDate ? endDate.toISOString().slice(0,10) : ""} onChange={handleEndDateChange} />
-         </div>
-         <div>
-          <label htmlFor="">Upload Images
-          <span className='text-red-500'>*</span>
-          </label>
-          <input type="file" 
-          className='hidden'
-          id='upload' multiple onChange={handleimageChange} />
-        <div className='w-full flex items-center flex-wrap'>
-            <label htmlFor="upload">
-            <AiOutlinePlusCircle
-            size={30}
-            className='mt-3'
-            color='#555'
-            />
-          </label>
+            ))}
+          </Select>
+          <Input
+            label="Tags"
+            value={values.tags}
+            hint="Comma separated keywords"
+            placeholder="sale, winter"
+            onChange={(event) => setField("tags", event.target.value)}
+          />
         </div>
-          {images && 
-          images.map((i,index)=>{
-            return <img key={index} src={URL.createObjectURL(i)} alt=""
-            className='h-[120px] w-[120px] object-cover m-2'
-            />
-          })}
-         </div>
-         <br />
-         <div>
-          <input type="submit" value="Create"  className='mt-2 appearance-none block w-full px-3 py-3 border border-gray-300 rounded-[3px] placeholder-gray-400 focus:outline-none' />
-         </div>
-      </form>
-    </div>
-  )
-}
+      </FormSection>
+
+      <FormSection
+        title="Pricing & inventory"
+        description="The event price is what buyers pay while the event runs."
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <Input
+            label="Original price"
+            type="number"
+            min="0"
+            step="0.01"
+            value={values.originalPrice}
+            error={errors.originalPrice}
+            placeholder="0.00"
+            onChange={(event) => setField("originalPrice", event.target.value)}
+          />
+          <Input
+            label="Event price"
+            required
+            type="number"
+            min="0"
+            step="0.01"
+            value={values.discountPrice}
+            error={errors.discountPrice}
+            placeholder="0.00"
+            onChange={(event) => setField("discountPrice", event.target.value)}
+          />
+          <Input
+            label="Stock"
+            required
+            type="number"
+            min="0"
+            step="1"
+            value={values.stock}
+            error={errors.stock}
+            placeholder="0"
+            onChange={(event) => setField("stock", event.target.value)}
+          />
+        </div>
+      </FormSection>
+
+      <FormSection
+        title="Schedule"
+        description="The event appears on the storefront between these two dates."
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Input
+            label="Start date"
+            required
+            type="date"
+            min={today}
+            value={values.startDate}
+            error={errors.startDate}
+            onChange={(event) => setField("startDate", event.target.value)}
+          />
+          <Input
+            label="End date"
+            required
+            type="date"
+            min={minEndDate}
+            disabled={!values.startDate}
+            value={values.endDate}
+            error={errors.endDate}
+            hint={!values.startDate ? "Pick a start date first." : undefined}
+            onChange={(event) => setField("endDate", event.target.value)}
+          />
+        </div>
+      </FormSection>
+
+      <FormSection
+        title="Images"
+        description="JPG, PNG, WEBP or GIF. Up to 5 MB each — the first image is used as the thumbnail."
+      >
+        <ImageDropzone
+          inputId="event-images"
+          previews={previews}
+          onAdd={addFiles}
+          onRemove={removeImage}
+          error={imageError}
+          icon={<AiOutlinePlusCircle size={26} />}
+        />
+      </FormSection>
+
+      <div className="flex items-center justify-end gap-3">
+        <Button variant="secondary" to="/dashboard-events" disabled={submitting}>
+          Cancel
+        </Button>
+        <Button type="submit" loading={submitting}>
+          Create event
+        </Button>
+      </div>
+    </form>
+  );
+};
 
 export default CreateEvent;

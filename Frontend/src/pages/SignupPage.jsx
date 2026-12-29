@@ -1,12 +1,6 @@
-import React from 'react'
-import SignUp from "../components/SingUp/SignUp.jsx"
+import React from "react";
+import SignUp from "../components/SingUp/SignUp.jsx";
 
-const SignupPage = () => {
-  return (
-    <div>
-      <SignUp/>
-    </div>
-  )
-}
+const SignupPage = () => <SignUp />;
 
-export default SignupPage
+export default SignupPage;

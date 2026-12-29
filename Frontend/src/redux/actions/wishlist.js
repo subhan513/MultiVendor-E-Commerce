@@ -1,17 +1,21 @@
-export const addtoWishlist = (data) =>async(dispatch,getState) => {
-    dispatch({
-      type : "addToWishlist",
-      payload : data
-    })
-    localStorage.setItem("wishlistItems",JSON.stringify(getState().wishlist.wishlist));
-    return data;
-}
+import { writeJSON, removeKey } from "../../utils/storage";
 
-export const removeFromWishlist = (data) =>async(dispatch,getState) => {
-  dispatch({
-    type : "removefromWishlist",
-    payload : data._id
-  })
-  localStorage.setItem("wishlistItems",JSON.stringify(getState().wishlist.wishlist));
+const persist = (getState) =>
+  writeJSON("wishlistItems", getState().wishlist.wishlist);
+
+export const addtoWishlist = (data) => async (dispatch, getState) => {
+  dispatch({ type: "addToWishlist", payload: data });
+  persist(getState);
   return data;
-}
+};
+
+export const removeFromWishlist = (data) => async (dispatch, getState) => {
+  dispatch({ type: "removefromWishlist", payload: data._id });
+  persist(getState);
+  return data;
+};
+
+export const clearWishlist = () => async (dispatch) => {
+  dispatch({ type: "clearWishlist" });
+  removeKey("wishlistItems");
+};

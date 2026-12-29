@@ -8,7 +8,14 @@ const userSchema = new mongoose.Schema({
   },
   email : {
     type : String,
-    required :[true, "Please enter your email"]
+    required :[true, "Please enter your email"],
+    // Enforced at the database level so two concurrent signups cannot both
+    // pass the controller's findOne() check and create duplicate accounts.
+    unique: true,
+    trim: true
+    // Deliberately NOT `lowercase: true`: Mongoose applies that to queries as
+    // well as saves, so on the existing database any account stored with a
+    // mixed-case address would stop matching at login.
   },
   password : {
     type : String,
@@ -47,18 +54,18 @@ const userSchema = new mongoose.Schema({
     default : "user"
   },
   avatar: {
+    // Not required: signup allows skipping the avatar, in which case the
+    // controller stores an empty object. required:true rejected those.
     public_id: {
       type: String,
-      required: true,
     },
     url: {
       type: String,
-      required: true,
     },
   },
     createdAt : {
       type : Date,
-      default : Date.now(),
+      default : Date.now,
     },
     resetPasswordToken : String,
     resetPasswordTime : Date,

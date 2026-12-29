@@ -1,35 +1,54 @@
-import React, { useEffect } from 'react'
-import styles from '../../styles/styles'
-import ProductCard from '../Route/ProductCard/ProductCard'
-import { useSelector } from 'react-redux'
-import store from '../../redux/store'
-import { getAllProducts } from '../../redux/actions/product'
+import React, { useMemo } from "react";
+import { useSelector } from "react-redux";
+import styles from "../../styles/styles";
+import { SectionHeading, Button } from "../ui/index.jsx";
+import ProductGrid from "../Route/ProductGrid.jsx";
+import { safeRating, safeSold } from "../Route/storefront";
 
+/**
+ * Featured products: the ten best-rated / best-selling live listings.
+ * Data always comes from redux — never from the old static fixtures.
+ */
 const FeaturesProduct = () => {
-  const { allProducts} = useSelector((state) => state.product || {});
+  const { allProducts, loading } = useSelector((state) => state.product);
+
+  const featured = useMemo(() => {
+    const list = Array.isArray(allProducts) ? [...allProducts] : [];
+    return list
+      .sort((a, b) => {
+        const byRating = safeRating(b?.ratings) - safeRating(a?.ratings);
+        if (byRating !== 0) return byRating;
+        return safeSold(b?.sold_out) - safeSold(a?.sold_out);
+      })
+      .slice(0, 10);
+  }, [allProducts]);
+
   return (
-    <div>
-      <div className={styles.section}>
-        <div className={styles.heading}>
-          <h1>Featured Products</h1>
-        </div>
-
-        <div className='grid grid-cols-1 gap-[20px] md:grid-cols-2 md:gap-[25px] lg:grid-cols-4 lg:gap-[25px] xl:grid-cols-5 xl:gap-[30px] mb-12'>
-          
-          {allProducts.length > 0 ? (
-            allProducts.map((item) => (
-              <ProductCard key={item._id} data={item} />
-            ))
-          ) : (
-            <h2 className="col-span-full text-center text-gray-500">
-              No Featured Products Found
-            </h2>
-          )}
-
-        </div>
+    <section className={`${styles.section} mb-12`} aria-labelledby="featured">
+      <SectionHeading
+        title="Featured products"
+        subtitle="Hand-picked listings with the strongest reviews this week."
+        action={
+          <Button to="/products" variant="secondary" size="sm">
+            View all products
+          </Button>
+        }
+      />
+      <div id="featured">
+        <ProductGrid
+          products={featured}
+          loading={loading}
+          emptyTitle="No products yet"
+          emptyDescription="Sellers haven't listed anything yet. Check back shortly."
+          emptyAction={
+            <Button to="/shop-create" variant="primary">
+              Open your store
+            </Button>
+          }
+        />
       </div>
-    </div>
-  )
-}
+    </section>
+  );
+};
 
-export default FeaturesProduct
+export default FeaturesProduct;

@@ -1,98 +1,127 @@
-import { Button } from "@mui/material";
-import { DataGrid } from "@mui/x-data-grid";
-import React, { useEffect } from "react";
-import { AiOutlineArrowRight, AiOutlineDelete, AiOutlineEye } from "react-icons/ai";
-import { useSelector } from "react-redux";
-import { Link } from "react-router-dom";
-import {getAllSellerOrders} from "../../redux/actions/order";
-import  store  from "../../redux/store";
-import Loader from "../Layout/Loader";
-import {deleteProduct} from "../../redux/actions/product";
-import { toast } from "react-toastify";
+import React, { useEffect, useMemo } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { AiOutlineArrowRight } from "react-icons/ai";
+import { HiOutlineReceiptRefund } from "react-icons/hi";
+import { getAllSellerOrders } from "../../redux/actions/order";
+import { Button, EmptyState } from "../ui";
+import {
+  DataTable,
+  IconAction,
+  StatusBadge,
+} from "./dashboardUi";
+import { formatCurrency, formatDate } from "./dashboardFormat";
+
+const REFUND_STATUSES = ["ProcessingRefund", "Refund Success"];
 
 const AllRefunds = () => {
-  const { ShopOrders,ShopLoading } = useSelector((state) => state.order);
+  const dispatch = useDispatch();
+  const { ShopOrders, ShopLoading } = useSelector((state) => state.order);
   const { seller } = useSelector((state) => state.seller);
 
+  const sellerId = seller?._id;
+
   useEffect(() => {
-    store.dispatch(getAllSellerOrders(seller._id));
-  }, [store.dispatch]);
+    if (!sellerId) return;
+    dispatch(getAllSellerOrders(sellerId));
+  }, [dispatch, sellerId]);
 
-
-  const refundOrders = ShopOrders && ShopOrders.filter((item)=>item.status === "ProcessingRefund")
- const columns = [
-    { field: "id", headerName: "Order ID", minWidth: 150, flex: 0.7 },
-
+  const columns = [
+    {
+      field: "id",
+      headerName: "Order ID",
+      minWidth: 140,
+      flex: 0.7,
+      renderCell: (params) => (
+        <span className="font-mono text-xs text-ink-500">
+          #{String(params.value || "").slice(-8)}
+        </span>
+      ),
+    },
+    {
+      field: "customer",
+      headerName: "Customer",
+      minWidth: 160,
+      flex: 0.9,
+    },
     {
       field: "status",
       headerName: "Status",
-      minWidth: 130,
-      flex: 0.7,
-      cellClassName: (params) =>
-        params.value === "Delivered" ? "greenColor" : "redColor",
+      minWidth: 170,
+      flex: 0.9,
+      renderCell: (params) => <StatusBadge status={params.value} />,
     },
-
     {
       field: "itemsQty",
-      headerName: "Items Qty",
-      type: "number",
-      minWidth: 130,
-      flex: 0.7,
+      headerName: "Items",
+      minWidth: 90,
+      flex: 0.4,
+      align: "right",
+      headerAlign: "right",
     },
-
     {
       field: "total",
-      headerName: "Total",
-      type: "number",
+      headerName: "Refund total",
       minWidth: 130,
-      flex: 0.8,
+      flex: 0.6,
+      align: "right",
+      headerAlign: "right",
     },
-
+    {
+      field: "placedOn",
+      headerName: "Requested on",
+      minWidth: 140,
+      flex: 0.7,
+    },
     {
       field: "actions",
-      flex: 1,
-      minWidth: 150,
+      headerName: "",
+      minWidth: 80,
+      flex: 0.3,
       sortable: false,
+      filterable: false,
       renderCell: (params) => (
-        <Link to={`/order/${params.id}`}>
-          <Button>
-            <AiOutlineArrowRight size={20} />
-          </Button>
-        </Link>
+        <IconAction label="Review refund" to={`/order/${params.id}`}>
+          <AiOutlineArrowRight size={18} />
+        </IconAction>
       ),
     },
   ];
 
-  const row = [];
+  const rows = useMemo(() => {
+    const orders = Array.isArray(ShopOrders) ? ShopOrders : [];
+    return orders
+      .filter((item) => REFUND_STATUSES.includes(item?.status))
+      .map((item) => ({
+        id: item?._id,
+        customer: item?.user?.name || "Guest",
+        itemsQty: Array.isArray(item?.cart)
+          ? item.cart.reduce((acc, line) => acc + (Number(line?.qty) || 0), 0)
+          : 0,
+        total: formatCurrency(item?.totalPrice),
+        status: item?.status,
+        placedOn: formatDate(item?.createdAt),
+      }))
+      .filter((row) => row.id);
+  }, [ShopOrders]);
 
-  {
-    refundOrders &&
-      refundOrders.forEach((item) => {
-        row.push({
-          id: item._id,
-          itemsQty: item.cart.length,
-          total: "US$" + item.totalPrice,
-          status: item.status
-        });
-      });
-  }
   return (
-    <>
-      {ShopLoading ? (
-        <Loader />
-      ) : (
-        <div className="w-full mx-8 pt-1  bg-white">
-          <br />
-          <DataGrid
-            rows={row}
-            columns={columns}
-            pageSize={10}
-            disableSelectionOnClick
-            autoHeight
-          />
-        </div>
-      )}
-    </>
+    <DataTable
+      title="Refund requests"
+      subtitle={`${rows.length} request${rows.length === 1 ? "" : "s"} to review`}
+      ariaLabel="Shop refund requests"
+      rows={rows}
+      columns={columns}
+      loading={ShopLoading && rows.length === 0}
+      minWidth={900}
+      emptyState={
+        <EmptyState
+          icon={<HiOutlineReceiptRefund size={26} />}
+          title="No refund requests"
+          description="Nothing to review right now. Refund requests from customers will land here."
+          action={<Button to="/dashboard-orders">Go to all orders</Button>}
+        />
+      }
+    />
   );
 };
 

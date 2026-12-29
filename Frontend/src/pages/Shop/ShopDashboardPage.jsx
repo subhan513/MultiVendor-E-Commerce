@@ -1,19 +1,15 @@
-import React from 'react'
-import DashboardHeader from "../../components/Shop/DashboardHeader.jsx";
-import DashboardSidebar from "../../components/Shop/DashboardSidebar"
-import DashboardHero from "../../components/Shop/DashboardHero.jsx"
-const ShopDashboardPage = () => {
-  return (
-    <div>
-      <DashboardHeader/>
-      <div className='flex items-start justify-between w-full'>
-        <div className=' w-[80px] md:w-[330px]'>
-          <DashboardSidebar active={1}/>
-        </div>
-        <DashboardHero/>
-      </div>
-    </div>
-  )
-}
+import React from "react";
+import DashboardLayout from "../../components/Shop/DashboardLayout";
+import DashboardHero from "../../components/Shop/DashboardHero.jsx";
 
-export default ShopDashboardPage
+const ShopDashboardPage = () => (
+  <DashboardLayout
+    active={1}
+    title="Overview"
+    subtitle="A live snapshot of your shop's performance."
+  >
+    <DashboardHero />
+  </DashboardLayout>
+);
+
+export default ShopDashboardPage;

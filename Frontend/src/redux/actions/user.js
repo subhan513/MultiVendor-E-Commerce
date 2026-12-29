@@ -1,5 +1,6 @@
 import axios from "axios";
 import { server } from "../../server";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 export const loadUser = () => async (dispatch) => {
   try {
@@ -16,7 +17,7 @@ export const loadUser = () => async (dispatch) => {
   } catch (error) {
     dispatch({
       type: "loadUserFailure",
-      payload: error.response.data.message,
+      payload: getApiErrorMessage(error),
     });
   }
 };
@@ -35,7 +36,7 @@ export const loadSeller = () => async (dispatch) => {
   } catch (error) {
     dispatch({
       type: "loadSellerFailure",
-      payload: error.response.data.message,
+      payload: getApiErrorMessage(error),
     });
   }
 };
@@ -63,7 +64,7 @@ export const UpdateUserInformation =
     } catch (error) {
       dispatch({
         type: "UpdateUserInfoFailure",
-        payload: error.response.data.message,
+        payload: getApiErrorMessage(error),
       });
     }
   };
@@ -93,7 +94,7 @@ export const UpdateUserAddress =
     } catch (error) {
       dispatch({
         type: "UpdateUserAddressFailed",
-        payload: error.response.data.message,
+        payload: getApiErrorMessage(error),
       });
     }
   };
@@ -113,7 +114,7 @@ export const UpdateUserAddress =
     } catch (error) {
       dispatch({
         type : "DeleteUserAddressFailed",
-        payload :error.response.data.message,
+        payload :getApiErrorMessage(error),
       })
     }
   }
@@ -135,7 +136,7 @@ export const getAllUsers = () => async (dispatch) => {
   } catch (error) {
     dispatch({
       type: "getAllUsersFailed",
-      payload: error.response.data.message,
+      payload: getApiErrorMessage(error),
     });
   }
 };
@@ -158,7 +159,7 @@ export const logoutUser = () => async (dispatch) => {
   } catch (error) {
     dispatch({
       type: "logoutUserFailed",
-      payload: error.response.data.message,
+      payload: getApiErrorMessage(error),
     });
   }
-};
+};

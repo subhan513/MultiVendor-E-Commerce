@@ -1,141 +1,140 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Link } from "react-router-dom";
 import { AiOutlineDelete } from "react-icons/ai";
-import { DataGrid } from "@mui/x-data-grid";
-import { RxCross1 } from "react-icons/rx";
-import { Button } from "@mui/material";
+import { HiOutlineUserGroup } from "react-icons/hi";
 import axios from "axios";
 import { toast } from "react-toastify";
-import store from "../../../redux/store";
 import { getAllUsers } from "../../../redux/actions/user";
 import { server } from "../../../server";
-import styles from "../../../styles/styles";
+import { getApiErrorMessage } from "../../../utils/apiError";
+import { Badge, EmptyState } from "../../../components/ui";
+import {
+  Avatar,
+  ConfirmDialog,
+  DataTable,
+  IconAction,
+} from "../../../components/Shop/dashboardUi";
+import { formatDate } from "../../../components/Shop/dashboardFormat";
 
 const AllUsers = () => {
   const dispatch = useDispatch();
-  const { users } = useSelector((state) => state.user);
-  const [open, setOpen] = useState(false);
-  const [userId, setUserId] = useState("");
+  const { users, usersLoading } = useSelector((state) => state.user);
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
-    store.dispatch(getAllUsers());
+    dispatch(getAllUsers());
   }, [dispatch]);
 
-  const handleDelete = async (id) => {
-    await axios
-    .delete(`${server}/user/delete-user/${id}`, { withCredentials: true })
-    .then((res) => {
-      toast.success(res.data.message);
-    });
-
-  dispatch(getAllUsers());
+  const confirmDelete = async () => {
+    if (!pendingDelete) return;
+    setDeleting(true);
+    try {
+      const { data } = await axios.delete(
+        `${server}/user/delete-user/${pendingDelete.id}`,
+        { withCredentials: true },
+      );
+      toast.success(data?.message || "User deleted.");
+      setPendingDelete(null);
+      dispatch(getAllUsers());
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Could not delete that user."));
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const columns = [
-    { field: "id", headerName: "User ID", minWidth: 150, flex: 0.7 },
-
     {
       field: "name",
-      headerName: "name",
-      minWidth: 130,
-      flex: 0.7,
-    },
-    {
-      field: "email",
-      headerName: "Email",
-      type: "text",
-      minWidth: 130,
-      flex: 0.7,
+      headerName: "User",
+      minWidth: 220,
+      flex: 1.3,
+      renderCell: (params) => (
+        <div className="flex items-center gap-3 py-2 min-w-0">
+          <Avatar src={params.row.avatar} name={params.value} size={36} />
+          <div className="min-w-0">
+            <p className="font-medium text-ink-800 truncate">
+              {params.value || "Unnamed user"}
+            </p>
+            <p className="text-xs text-ink-500 truncate">{params.row.email}</p>
+          </div>
+        </div>
+      ),
     },
     {
       field: "role",
-      headerName: "User Role",
-      type: "text",
-      minWidth: 130,
-      flex: 0.7,
+      headerName: "Role",
+      minWidth: 120,
+      flex: 0.5,
+      renderCell: (params) => (
+        <Badge tone={params.value === "Admin" ? "brand" : "neutral"}>
+          {params.value || "user"}
+        </Badge>
+      ),
     },
-
+    { field: "joinedAt", headerName: "Joined", minWidth: 130, flex: 0.6 },
     {
-      field: "joinedAt",
-      headerName: "joinedAt",
-      type: "text",
-      minWidth: 130,
-      flex: 0.8,
-    },
-
-    {
-      field: " ",
-      flex: 1,
-      minWidth: 150,
-      headerName: "Delete User",
-      type: "number",
+      field: "actions",
+      headerName: "",
+      minWidth: 80,
+      flex: 0.3,
       sortable: false,
-      renderCell: (params) => {
-        return (
-          <>
-            <Button onClick={() => setUserId(params.id) || setOpen(true)}>
-              <AiOutlineDelete size={20} />
-            </Button>
-          </>
-        );
-      },
+      filterable: false,
+      renderCell: (params) => (
+        <IconAction
+          label={`Delete ${params.row.name || "user"}`}
+          tone="danger"
+          onClick={() =>
+            setPendingDelete({ id: params.id, name: params.row.name })
+          }
+        >
+          <AiOutlineDelete size={18} />
+        </IconAction>
+      ),
     },
   ];
 
-  const row = [];
-  users &&
-    users.forEach((item) => {
-      row.push({
-        id: item._id,
-        name: item.name,
-        email: item.email,
-        role: item.role,
-        joinedAt: item.createdAt.slice(0, 10),
-      });
-    });
+  const rows = (Array.isArray(users) ? users : [])
+    .map((item) => ({
+      id: item?._id,
+      name: item?.name,
+      email: item?.email || "—",
+      avatar: item?.avatar?.url,
+      role: item?.role,
+      joinedAt: formatDate(item?.createdAt),
+    }))
+    .filter((row) => row.id);
 
   return (
-    <div className="w-full flex justify-center pt-5">
-      <div className="w-[97%]">
-        <h3 className="text-[22px] font-Poppins pb-2">All Users</h3>
-        <div className="w-full min-h-[45vh] bg-white rounded">
-          <DataGrid
-            rows={row}
-            columns={columns}
-            pageSize={10}
-            disableSelectionOnClick
-            autoHeight
+    <>
+      <DataTable
+        title="All users"
+        subtitle={`${rows.length} registered account${rows.length === 1 ? "" : "s"}`}
+        ariaLabel="Platform users"
+        rows={rows}
+        columns={columns}
+        loading={usersLoading && rows.length === 0}
+        minWidth={760}
+        emptyState={
+          <EmptyState
+            icon={<HiOutlineUserGroup size={26} />}
+            title="No users yet"
+            description="Customer accounts will be listed here once people sign up."
           />
-        </div>
-        {open && (
-          <div className="w-full fixed top-0 left-0 z-[999] bg-[#00000039] flex items-center justify-center h-screen">
-            <div className="w-[95%] 800px:w-[40%] min-h-[20vh] bg-white rounded shadow p-5">
-              <div className="w-full flex justify-end cursor-pointer">
-                <RxCross1 size={25} onClick={() => setOpen(false)} />
-              </div>
-              <h3 className="text-[25px] text-center py-5 font-Poppins text-[#000000cb]">
-                Are you sure you wanna delete this user?
-              </h3>
-              <div className="w-full flex items-center justify-center">
-                <div
-                  className={`${styles.button} text-white text-[18px] !h-[42px] mr-4`}
-                  onClick={() => setOpen(false)}
-                >
-                  cancel
-                </div>
-                <div
-                  className={`${styles.button} text-white text-[18px] !h-[42px] ml-4`}
-                  onClick={() =>  setOpen(false) || handleDelete(userId)}
-                >
-                  confirm
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+        }
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="Delete this user?"
+        description={`"${pendingDelete?.name || "This user"}" will lose access immediately. This cannot be undone.`}
+        confirmLabel="Delete user"
+        loading={deleting}
+        onConfirm={confirmDelete}
+        onClose={() => setPendingDelete(null)}
+      />
+    </>
   );
 };
 

@@ -1,22 +1,15 @@
-import React from 'react'
-import DashboardHeader from '../../components/Shop/DashboardHeader'
-import DashboardSidebar from '../../components/Shop/DashboardSidebar'
-import AllProducts from '../../components/Shop/AllProducts.jsx'
+import React from "react";
+import DashboardLayout from "../../components/Shop/DashboardLayout";
+import AllProducts from "../../components/Shop/AllProducts.jsx";
 
-const ShopAllProducts = () => {
-  return (
-    <div>
-            <DashboardHeader/>
-      <div className='flex items-start justify-between w-full'>
-        <div className='w-[80px] md:w-[330px]'>
-          <DashboardSidebar active={3}/>
-        </div>
-        <div className='w-full justify-center flex'>
-          <AllProducts/>
-        </div>
-      </div>
-    </div>
-  )
-}
+const ShopAllProducts = () => (
+  <DashboardLayout
+    active={3}
+    title="Products"
+    subtitle="Everything you currently sell, with stock at a glance."
+  >
+    <AllProducts />
+  </DashboardLayout>
+);
 
-export default ShopAllProducts
+export default ShopAllProducts;

@@ -1,22 +1,11 @@
-import React from 'react'
-import AdminHeader from '../components/Layout/AdminHeader'
-import AdminSideBar from '../components/Admin/Layout/AdminSideBar'
+import React from "react";
+import AdminLayout from "../components/Admin/Layout/AdminLayout.jsx";
 import AllWithdraw from "../components/Admin/AllWithdraw.jsx";
 
-const AdminDashboardWithdraw = () => {
-  return (
-    <div>
-    <AdminHeader />
-    <div className="w-full flex">
-      <div className="flex items-start justify-between w-full">
-        <div className="w-[80px] md:w-[330px]">
-          <AdminSideBar active={7} />
-        </div>
-         <AllWithdraw />
-      </div>
-    </div>
-  </div>
-  )
-}
+const AdminDashboardWithdraw = () => (
+  <AdminLayout active={7} title="Withdrawal requests" subtitle="SUBWithdrawal requests">
+    <AllWithdraw />
+  </AdminLayout>
+);
 
-export default AdminDashboardWithdraw
+export default AdminDashboardWithdraw;

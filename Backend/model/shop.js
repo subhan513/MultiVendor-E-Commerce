@@ -8,7 +8,14 @@ const shopSchema = new mongoose.Schema({
   },
   email : {
     type : String,
-    required : [true,"Please Enter Your Email Address"]
+    required : [true,"Please Enter Your Email Address"],
+    // Enforced at the database level so two concurrent signups cannot both
+    // pass the controller's findOne() check and create duplicate accounts.
+    unique: true,
+    trim: true
+    // Deliberately NOT `lowercase: true`: Mongoose applies that to queries as
+    // well as saves, so on the existing database any account stored with a
+    // mixed-case address would stop matching at login.
   },
   password :{
     type : String,
@@ -32,13 +39,13 @@ const shopSchema = new mongoose.Schema({
     default : "seller"
   },
   avatar: {
+    // Not required: signup allows skipping the avatar, in which case the
+    // controller stores an empty object. required:true rejected those.
     public_id: {
       type: String,
-      required: true,
     },
     url: {
       type: String,
-      required: true,
     },
   },
   zipCode : {
@@ -65,7 +72,7 @@ const shopSchema = new mongoose.Schema({
   },
   createdAt : {
     type : Date,
-    default : Date.now()
+    default : Date.now
   },
   updatedAt : {
     type : Date,
@@ -74,7 +81,7 @@ const shopSchema = new mongoose.Schema({
   ],
   createdAt : {
     type : Date,
-    default : Date.now()
+    default : Date.now
   },
     resetPasswordToken : String,
     resetPasswordTime : Date,

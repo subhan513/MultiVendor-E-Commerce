@@ -1,21 +1,15 @@
-import React from 'react'
-import DashboardHeader from '../../components/Shop/DashboardHeader'
-import DashboardSidebar from '../../components/Shop/DashboardSidebar'
-import AllOrders from "../../components/Shop/AllOrders.jsx"
-const ShopAllOrders = () => {
-  return (
-    <div>
-      <DashboardHeader/>
-      <div className='flex items-center justify-between w-full'>
-        <div className='w-[80px] md:w-[330px]'>
-          <DashboardSidebar active={2}/>
-        </div>
-        <div className='w-full justify-center flex'>
-          <AllOrders/>
-        </div>
-      </div>
-    </div>
-  )
-}
+import React from "react";
+import DashboardLayout from "../../components/Shop/DashboardLayout";
+import AllOrders from "../../components/Shop/AllOrders.jsx";
 
-export default ShopAllOrders
+const ShopAllOrders = () => (
+  <DashboardLayout
+    active={2}
+    title="Orders"
+    subtitle="Track and fulfil every order placed in your shop."
+  >
+    <AllOrders />
+  </DashboardLayout>
+);
+
+export default ShopAllOrders;

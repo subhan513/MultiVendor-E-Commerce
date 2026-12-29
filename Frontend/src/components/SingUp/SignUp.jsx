@@ -1,146 +1,237 @@
-import React from 'react'
-import { useState } from 'react'
-import axios from "axios"
+/**
+ * Buyer sign-up.
+ *
+ * Posts multipart/form-data to `/user/create-user`; the avatar field is named
+ * "file" because the backend route uses `upload.single("file")`. Do not rename
+ * it to match the seller form — that one uses "avatar" on purpose.
+ */
+import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import axios from "axios";
+import { toast } from "react-toastify";
+import { FiLock, FiMail, FiUser } from "react-icons/fi";
+
+import { Button, Input, PasswordToggle } from "../ui";
+import { server } from "../../server";
+import { getApiErrorMessage } from "../../utils/apiError";
 import {
-  AiOutlineEye,
-  AiOutlineEyeInvisible
-} from "react-icons/ai"
-import { toast } from "react-toastify"
-import { RxAvatar } from "react-icons/rx"
-import { Link } from "react-router-dom"
-import styles from "../../styles/styles"
-import { server } from '../../server'
+  AuthNotice,
+  AuthShell,
+  AvatarPicker,
+  compactErrors,
+  useAvatarUpload,
+  validateEmail,
+  validatePassword,
+  validateRequired,
+} from "../Login/Login.jsx";
+
 const SignUp = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [visible, setvisible] = useState(false)
-  const [name, setName] = useState('')
-  const [avatar, setavatar] = useState(null)
-  const handleinputChange = (e) => {
-    const file = e.target.files[0];
-    setavatar(file)
-  }
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [visible, setVisible] = useState(false);
+  const [errors, setErrors] = useState({});
+  const [formError, setFormError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [sentTo, setSentTo] = useState("");
+
+  const avatar = useAvatarUpload();
+
+  const clearError = (field) =>
+    setErrors((prev) => (prev[field] ? { ...prev, [field]: "" } : prev));
+
   const handleSubmit = async (e) => {
-    const config = {
-      headers: {
-        "Content-Type": "multipart/form-data"
-      },
-      withCredentials: true,
-    }
     e.preventDefault();
+    if (submitting) return; // guard double submits
+
+    const nextErrors = compactErrors({
+      name: validateRequired(name, "Full name"),
+      email: validateEmail(email),
+      password: validatePassword(password),
+    });
+    setErrors(nextErrors);
+    setFormError("");
+    if (Object.keys(nextErrors).length || avatar.error) return;
+
     const newForm = new FormData();
-    newForm.append("file", avatar);
-    newForm.append("name", name);
-    newForm.append("email", email);
+    // Only append the file when one was chosen — appending `undefined`
+    // sends the literal string "undefined" to multer.
+    if (avatar.file) newForm.append("file", avatar.file);
+    newForm.append("name", name.trim());
+    newForm.append("email", email.trim());
     newForm.append("password", password);
-    axios.post(`${server}/user/create-user`, newForm, config).then((res) => {
-      toast.success(res.data.message)
-    }).catch((error) => {
-      toast.error(error.response.data.message)
-    })
-  }
-  return (
-    <div className='bg-gray-50 min-h-screen flex flex-col justify-center py-12 md:px-6 lg:px-8'>
-      <div className='sm:mx-auto sm:w-full sm:max-w-md'>
-        <h2 className='mt-6 text-center text-3xl font-bold text-gray-800'>Register as a New User</h2>
 
-      </div>
-      <div className='pt-8 sm:mx-auto sm:w-full sm:max-w-md'>
-        <div className='bg-white py-8 px-4 sm:rounded-lg sm:px-10'>
-          <form className='space-y-6' onSubmit={handleSubmit}>
-            <div>
-              <label
-                className=''
-                htmlFor="name">Full Name</label>
-              <div>
-                <input type="text"
-                  className='border border-black px-3 py-4 w-full rounded-md block shadow-sm placeholder-gray-700 focus:outline-none focus:ring-red-700 focus:border-red-700'
-                  autoComplete='name' value={name} required onChange={(e) => {
-                    setName(e.target.value)
-                  }} />
-              </div>
-            </div>
-            <div>
-              <label
-                className=''
-                htmlFor="email">Email Address</label>
-              <div>
-                <input type="email"
-                  className='border border-black px-3 py-4 w-full rounded-md block shadow-sm placeholder-gray-700 focus:outline-none focus:ring-red-700 focus:border-red-700'
-                  autoComplete='email' value={email} required onChange={(e) => {
-                    setEmail(e.target.value)
-                  }} />
-              </div>
-            </div>
-            <div>
-              <label
-                className=''
-                htmlFor="password">Password</label>
-              <div className='relative'>
-                <input type={visible ? "text" : "password"}
-                  className='border border-black px-3 py-4 w-full rounded-md block shadow-sm placeholder-gray-700 focus:outline-none focus:ring-red-700 focus:border-red-700'
-                  autoComplete='password' value={password} required onChange={(e) => {
-                    setPassword(e.target.value)
-                  }} />
-                {visible ? <AiOutlineEye
-                  size={24}
-                  className='absolute cursor-pointer right-2 top-4'
-                  onClick={() => setvisible(false)}
-                /> :
-                  <AiOutlineEyeInvisible
-                    size={24}
-                    className='absolute cursor-pointer right-2 top-4'
-                    onClick={() => setvisible(true)}
-                  />
-                }
-              </div>
-            </div>
-            <div>
-              <label htmlFor="avatar"
-                className='block text-sm font-medium text-gray-700'
-              >
-              </label>
-              <div className='mt-2 flex items-center'>
-                <span className='inline-block h-8 w-8  rounded-full overflow-hidden'>
-                  {avatar ? (
-                    <img src={URL.createObjectURL(avatar)}
-                      alt="avatar"
-                      className='h-full w-full object-cover rounded-full'
-                    />
-                  ) : (
-                    <RxAvatar className='h-8 w-8' />
-                  )}
-                </span>
-                <label htmlFor="file-input">
-                  <span className='border border-gray-600 p-2 ml-3 rounded'>Upload a file</span>
-                  <input type="file"
-                    name='avatar'
-                    id='file-input'
-                    accept='image/*'
-                    onChange={handleinputChange}
-                    className='sr-only'
-                  />
-                </label>
-              </div>
-            </div>
-            <div>
-              <button type='submit'
-                className='w-full flex justify-center bg-blue-700 h-[40px] rounded-md text-white text-lg font-medium py-2 px-4 border border-transparent'
-              >
-                Submit
-              </button>
-            </div>
-            <div className={`${styles.noramlFlex} w-full`}>
-              <h4>Already  have an account ? </h4>
-              <Link to='/login'
-                className='text-blue-600 pl-2 font-medium'
-              >Login</Link>
-            </div>
-          </form>
+    setSubmitting(true);
+    try {
+      await axios.post(`${server}/user/create-user`, newForm, {
+        headers: { "Content-Type": "multipart/form-data" },
+        withCredentials: true,
+      });
+
+      const address = email.trim();
+      setSentTo(address);
+      toast.success(`Account created. Check ${address} to activate it.`);
+      setName("");
+      setEmail("");
+      setPassword("");
+      avatar.clear();
+    } catch (error) {
+      const message = getApiErrorMessage(
+        error,
+        "We couldn't create your account. Please try again.",
+      );
+      setFormError(message);
+      toast.error(message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  if (sentTo) {
+    return (
+      <AuthShell
+        variant="buyer"
+        title="Check your inbox"
+        subtitle="Your account is one click away."
+      >
+        <AuthNotice tone="success" title="Activation email sent.">
+          We emailed an activation link to <strong>{sentTo}</strong>. Open it to
+          finish setting up your Shopo account — the link expires shortly, so
+          don&apos;t wait too long.
+        </AuthNotice>
+
+        <div className="mt-6 space-y-3">
+          <Button to="/login" fullWidth size="lg">
+            Go to sign in
+          </Button>
+          <Button
+            variant="secondary"
+            fullWidth
+            size="lg"
+            onClick={() => setSentTo("")}
+          >
+            Use a different email
+          </Button>
         </div>
-      </div>
-    </div>
-  )
-}
 
-export default SignUp
+        <p className="mt-5 text-center text-xs text-ink-500">
+          No email after a few minutes? Check your spam folder, then try signing
+          up again.
+        </p>
+      </AuthShell>
+    );
+  }
+
+  return (
+    <AuthShell
+      variant="buyer"
+      title="Create your account"
+      subtitle="Shop thousands of products from verified sellers — it takes a minute."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link
+            to="/login"
+            className="font-semibold text-brand-700 hover:text-brand-800"
+          >
+            Sign in
+          </Link>
+          <span className="mx-2 text-ink-300">·</span>
+          <Link
+            to="/shop-create"
+            className="font-semibold text-brand-700 hover:text-brand-800"
+          >
+            Sell on Shopo
+          </Link>
+        </>
+      }
+    >
+      <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+        {formError && <AuthNotice tone="error">{formError}</AuthNotice>}
+
+        <Input
+          label="Full name"
+          type="text"
+          name="name"
+          autoComplete="name"
+          placeholder="Jane Cooper"
+          leftIcon={<FiUser aria-hidden="true" />}
+          value={name}
+          error={errors.name}
+          required
+          disabled={submitting}
+          onChange={(e) => {
+            setName(e.target.value);
+            clearError("name");
+          }}
+        />
+
+        <Input
+          label="Email address"
+          type="email"
+          name="email"
+          autoComplete="email"
+          inputMode="email"
+          placeholder="you@example.com"
+          leftIcon={<FiMail aria-hidden="true" />}
+          value={email}
+          error={errors.email}
+          hint="We'll send an activation link here."
+          required
+          disabled={submitting}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            clearError("email");
+          }}
+        />
+
+        <Input
+          label="Password"
+          type={visible ? "text" : "password"}
+          name="password"
+          autoComplete="new-password"
+          placeholder="At least 6 characters"
+          leftIcon={<FiLock aria-hidden="true" />}
+          rightSlot={
+            <PasswordToggle
+              visible={visible}
+              onToggle={() => setVisible((v) => !v)}
+            />
+          }
+          value={password}
+          error={errors.password}
+          required
+          disabled={submitting}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            clearError("password");
+          }}
+        />
+
+        <AvatarPicker
+          id="user-avatar-input"
+          name="file"
+          label="Profile photo (optional)"
+          preview={avatar.preview}
+          fileName={avatar.file?.name}
+          error={avatar.error}
+          onPick={avatar.onPick}
+          onDropFile={avatar.onDropFile}
+          onRemove={avatar.clear}
+          disabled={submitting}
+        />
+
+        <Button type="submit" fullWidth size="lg" loading={submitting}>
+          {submitting ? "Creating account…" : "Create account"}
+        </Button>
+
+        <p className="text-center text-xs leading-relaxed text-ink-500">
+          By creating an account you agree to Shopo&apos;s terms of service and
+          privacy policy.
+        </p>
+      </form>
+    </AuthShell>
+  );
+};
+
+export default SignUp;

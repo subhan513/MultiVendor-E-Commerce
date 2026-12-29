@@ -1,122 +1,177 @@
-import React, { act, useEffect, useState } from "react";
-import { productData } from "../../static/data";
+import React, { useEffect, useMemo, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { useParams } from "react-router-dom";
+import { format } from "timeago.js";
 import ProductCard from "../Route/ProductCard/ProductCard";
-import { Link, useParams } from "react-router-dom";
-import styles from "../../styles/styles";
-import { useSelector } from "react-redux";
-import store from "../../redux/store";
-import { getAllProductsShop } from "../../redux/actions/product";
-import { backend_Url } from "../../server";
 import Ratings from "../ProductDetails/Ratings";
+import { getAllProductsShop } from "../../redux/actions/product";
 import { getAllevents } from "../../redux/actions/event";
+import { Button, Card, EmptyState, ProductCardSkeleton, cx } from "../ui";
+import { Avatar } from "../Shop/dashboardUi";
+
+const TABS = [
+  { id: 1, label: "Shop Products" },
+  { id: 2, label: "Running Events" },
+  { id: 3, label: "Shop Reviews" },
+];
+
 const ShopProfileData = ({ isOwner }) => {
-  const [active, setActive] = useState(1);
-  const { products } = useSelector((state) => state.product);
-  const { events } = useSelector((state) => state.events);
-  const {seller} = useSelector((state)=>state.seller);
+  const dispatch = useDispatch();
   const { id } = useParams();
+  const [active, setActive] = useState(1);
+
+  const { products, isLoading } = useSelector((state) => state.product);
+  const { events } = useSelector((state) => state.events);
+
+  // Both lists belong to the shop in the URL. Reading `seller._id` here used
+  // to throw for signed-out visitors on /shop/preview/:id.
   useEffect(() => {
-    store.dispatch(getAllProductsShop(id));
-    store.dispatch(getAllevents(seller._id));
-  }, [seller._id]);
-  const allReviews = products && products.map((item) => item.reviews).flat();
-  console.log(allReviews);
+    if (!id) return;
+    dispatch(getAllProductsShop(id));
+    dispatch(getAllevents(id));
+  }, [dispatch, id]);
+
+  const productList = useMemo(
+    () => (Array.isArray(products) ? products : []),
+    [products],
+  );
+  const eventList = useMemo(
+    () => (Array.isArray(events) ? events : []),
+    [events],
+  );
+  const allReviews = useMemo(
+    () =>
+      productList.flatMap((item) =>
+        Array.isArray(item?.reviews) ? item.reviews : [],
+      ),
+    [productList],
+  );
+
+  const grid =
+    "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5";
 
   return (
     <div className="w-full">
-      <div className="flex items-center w-full justify-between">
-        <div className="flex items-center">
-          <div className="flex items-center" onClick={() => setActive(1)}>
-            <h5
-              className={`font-[600] text-[20px]  text-center cursor-pointer pr-[20px] ${active === 1 ? " text-red-800 rounded-sm" : "text-black"}`}
-            >
-              Shop Products
-            </h5>
-          </div>
-          <div className="flex items-center" onClick={() => setActive(2)}>
-            <h5
-              className={`font-[600] text-[20px] cursor-pointer pr-[20px] ${active === 2 ? "text-red-800 rounded-sm" : "text-black"}`}
-            >
-              Running Events
-            </h5>
-          </div>
-          <div className="flex items-center" onClick={() => setActive(3)}>
-            <h5
-              className={`font-[600] text-[20px] cursor-pointer pr-[20px] ${active === 3 ? "text-red-800 rounded-sm" : "text-black"}`}
-            >
-              Shop Reviews
-            </h5>
-          </div>
-        </div>
-        <div>
-          {isOwner && (
-            <div>
-              <Link to={"/dashboard"}>
-                <div className={`${styles.button} !rounded-[4px] h-[42px]`}>
-                  <span className="text-white">Go Dashboard</span>
-                </div>
-              </Link>
-            </div>
-          )}
-        </div>
-      </div>
-      <br />
-      <div className="grid grid-cols-1 gap-[20px] md:grid-cols-2 md:gap-[25px] lg:grid-cols-3 lg:gap-[25px] xl:grid-cols-4">
-        {active === 1 &&
-          products &&
-          products.map((i, index) => {
-            return <ProductCard data={i} key={index} />;
-          })}
-          {/* Reviews */}
-{active === 3 && (
-  <div className="w-full flex flex-col gap-5">
-    {allReviews &&
-      allReviews.map((item, index) => (
+      <div className="flex items-center justify-between gap-4 flex-wrap mb-5">
         <div
-          key={index}
-          className="w-full flex gap-4 border-b pb-4"
+          role="tablist"
+          aria-label="Shop sections"
+          className="flex items-center gap-1 bg-white rounded-xl p-1 border border-ink-200/70 shadow-soft overflow-x-auto scrollbar-none"
         >
-          <img
-            src={item.user?.avatar?.url}
-            className="w-[50px] h-[50px] rounded-full object-cover"
-            alt=""
-          />
-
-          <div className="flex-1">
-            <div className="flex flex-col md:flex-row md:items-center gap-2">
-              <h1 className="font-semibold">{item.user?.name}</h1>
-              <Ratings rating={item.rating} />
-            </div>
-
-            <p className="font-[400] mt-2">{item?.message}</p>
-            <p className="text-[14px] text-gray-500 mt-1">2 Days ago</p>
-          </div>
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active === tab.id}
+              onClick={() => setActive(tab.id)}
+              className={cx(
+                "px-4 py-2 rounded-lg text-sm font-semibold whitespace-nowrap transition",
+                active === tab.id
+                  ? "bg-brand-600 text-white shadow-soft"
+                  : "text-ink-600 hover:bg-ink-100",
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
-      ))}
-  </div>
-)}
+
+        {isOwner && (
+          <Button to="/dashboard" size="sm">
+            Go to dashboard
+          </Button>
+        )}
       </div>
 
-              {active === 2 && (
-        <div className="w-full">
-          <div className="grid grid-cols-1 gap-[20px] md:grid-cols-2 md:gap-[25px] lg:grid-cols-3 lg:gap-[25px] xl:grid-cols-4 xl:gap-[20px] mb-12 border-0 ">
-            {events &&
-              events?.map((i, index) => (
-                <ProductCard
-                  data={i}
-                  key={index}
-                  isShop={true}
-                  isEvent={true}
-                />
-              ))}
+      {active === 1 &&
+        (isLoading && productList.length === 0 ? (
+          <div className={grid}>
+            {Array.from({ length: 4 }).map((_, index) => (
+              <ProductCardSkeleton key={index} />
+            ))}
           </div>
-          {events && events.length === 0 && (
-            <h5 className="w-full text-center py-5 text-[18px]">
-              No Events have for this shop!
-            </h5>
-          )}
-        </div>
-      )}
+        ) : productList.length === 0 ? (
+          <Card>
+            <EmptyState
+              title="No products yet"
+              description="This shop hasn't listed any products."
+              action={
+                isOwner ? (
+                  <Button to="/dashboard-create-product">Create product</Button>
+                ) : null
+              }
+            />
+          </Card>
+        ) : (
+          <div className={grid}>
+            {productList.map((item) => (
+              <ProductCard data={item} key={item?._id} />
+            ))}
+          </div>
+        ))}
+
+      {active === 2 &&
+        (eventList.length === 0 ? (
+          <Card>
+            <EmptyState
+              title="No running events"
+              description="This shop has no active events right now."
+              action={
+                isOwner ? (
+                  <Button to="/dashboard-create-event">Create event</Button>
+                ) : null
+              }
+            />
+          </Card>
+        ) : (
+          <div className={grid}>
+            {eventList.map((item) => (
+              <ProductCard data={item} key={item?._id} isShop isEvent />
+            ))}
+          </div>
+        ))}
+
+      {active === 3 &&
+        (allReviews.length === 0 ? (
+          <Card>
+            <EmptyState
+              title="No reviews yet"
+              description="Reviews customers leave on this shop's products appear here."
+            />
+          </Card>
+        ) : (
+          <Card className="divide-y divide-ink-200/70">
+            {allReviews.map((item, index) => (
+              <div
+                key={item?._id || `${item?.user?._id || "review"}-${index}`}
+                className="flex gap-4 p-5"
+              >
+                <Avatar
+                  src={item?.user?.avatar?.url}
+                  name={item?.user?.name}
+                  size={44}
+                />
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3">
+                    <h4 className="font-semibold text-ink-900">
+                      {item?.user?.name || "Customer"}
+                    </h4>
+                    <Ratings rating={Number(item?.rating) || 0} />
+                  </div>
+                  <p className="text-sm text-ink-600 mt-2 leading-relaxed">
+                    {item?.comment || item?.message || "No comment left."}
+                  </p>
+                  {item?.createdAt && (
+                    <p className="text-xs text-ink-400 mt-1.5">
+                      {format(item.createdAt)}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </Card>
+        ))}
     </div>
   );
 };

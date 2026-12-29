@@ -1,5 +1,6 @@
 import axios from "axios"
 import {server}  from "../../server";
+import { getApiErrorMessage } from "../../utils/apiError";
 
 
 export const getAllOrders = (userId) =>async (dispatch) => {
@@ -8,7 +9,17 @@ export const getAllOrders = (userId) =>async (dispatch) => {
     dispatch({
       type : "getAllOrdesUserRequest"
     })
-    const {data} = await axios.get(`${server}/order/get-all-orders/${userId}`);
+
+    // Guard against requesting `/get-all-orders/undefined`, which returns an
+    // error the UI then renders as a failed load rather than an empty list.
+    if (!userId) {
+      dispatch({ type: "getAllOrdesUserSuccess", payload: [] });
+      return;
+    }
+
+    const {data} = await axios.get(`${server}/order/get-all-orders/${userId}`, {
+      withCredentials: true,
+    });
     dispatch({
       type : "getAllOrdesUserSuccess",
       payload : data.orders
@@ -17,7 +28,7 @@ export const getAllOrders = (userId) =>async (dispatch) => {
   catch(error) {
     dispatch({
       type : "getAllOrdesUserFailed",
-      payload : error.response.data.message
+      payload : getApiErrorMessage(error)
     })
   }
 }
@@ -27,7 +38,16 @@ export const getAllSellerOrders = (shopId) =>async (dispatch) => {
     dispatch({
       type : "getAllOrdesShopRequest"
     })
-    const {data} = await axios.get(`${server}/order/get-all-shop-orders/${shopId}`)
+
+    // Several dashboard pages used to call this with no id.
+    if (!shopId) {
+      dispatch({ type: "getAllOrdesShopSuccess", payload: [] });
+      return;
+    }
+
+    const {data} = await axios.get(`${server}/order/get-all-shop-orders/${shopId}`, {
+      withCredentials: true,
+    })
     dispatch({
       type : "getAllOrdesShopSuccess",
       payload : data.Allorders
@@ -35,7 +55,7 @@ export const getAllSellerOrders = (shopId) =>async (dispatch) => {
   } catch (error) {
     dispatch({
       type : "getAllOrdesShopFailed",
-      payload : error.response.data.message
+      payload : getApiErrorMessage(error)
     })
   }
 }
@@ -56,7 +76,7 @@ export const getAllOrdersOfAdmin = () => async (dispatch) => {
   } catch (error) {
     dispatch({
       type: "adminAllOrdersFailed",
-      payload: error.response.data.message,
+      payload: getApiErrorMessage(error),
     });
   }
 };

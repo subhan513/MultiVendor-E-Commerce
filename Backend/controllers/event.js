@@ -13,35 +13,50 @@ const {
 const ErrorHandler = require("../utils/ErrorHandler");
 router.post(
   "/create-event",
+  // Was unguarded: any caller could create an event under any shop.
+  isSellerAuthenticated,
   upload.array("images"),
   catchAsyncErrors(async (req, res, next) => {
     try {
-      const shopId = req.body.shopId;
+      // Trust the authenticated seller over a client-supplied shopId.
+      const shopId = req.seller?._id || req.body.shopId;
       const shop = await Shop.findById(shopId);
+
       if (!shop) {
-        return next(new ErrorHandler("Shop Not Found", 400));
-      } else {
-        let images = [];
-        const results = await uploadMultiple(req.files,"ecommerce_uploads");
-        images = results.map((result)=>{
-          return {
-            public_id : result.public_id,
-            url : result.secure_url
-          }
-        })
-        const eventData = {
-          ...req.body,
-          images,
-          shop
-        };
-        const event = await Event.create(eventData);
-        res.status(201).json({
-          success: true,
-          event,
-        });
+        return next(new ErrorHandler("Shop not found", 404));
       }
+
+      // uploadMultiple maps over req.files, so an absent array threw here.
+      if (!Array.isArray(req.files) || req.files.length === 0) {
+        return next(
+          new ErrorHandler("Please upload at least one event image", 400),
+        );
+      }
+
+      const results = await uploadMultiple(req.files, "ecommerce_uploads");
+      const images = results.map((result) => ({
+        public_id: result.public_id,
+        url: result.secure_url,
+      }));
+
+      const eventData = {
+        ...req.body,
+        images,
+        shop,
+        shopId: shop._id,
+      };
+
+      const event = await Event.create(eventData);
+
+      res.status(201).json({
+        success: true,
+        message: "Event created successfully",
+        event,
+      });
     } catch (error) {
-      return next(new ErrorHandler("Something went Wrong", 500));
+      // Reporting the real reason instead of a blanket "Something went Wrong"
+      // is what lets the UI show an actionable message.
+      return next(new ErrorHandler(error.message, 400));
     }
   }),
 );

@@ -24,7 +24,7 @@ export const sellerReducer = createReducer(initialState, (builder) => {
       state.isSeller = false;
       state.error = action.payload;
     })
-    .addCase("getAllSellersRequest", (state, action) => {
+    .addCase("getAllSellersRequest", (state) => {
       state.isLoading = true;
     })
     .addCase("getAllSellersSuccess", (state, action) => {

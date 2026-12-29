@@ -1,34 +1,31 @@
-import {createReducer} from "@reduxjs/toolkit"
+import { createReducer } from "@reduxjs/toolkit";
+import { readJSON } from "../../utils/storage";
 
+// See the note in cart.js: the localStorage read must not be able to throw.
 const initialState = {
-  wishlist : localStorage.getItem("wishlistItems")? JSON.parse(localStorage.getItem("wishlistItems")) : [],
+  wishlist: readJSON("wishlistItems", []),
+};
 
-}
-
-export const wishlistReducer = createReducer(initialState,(builder)=>{
-
-
+export const wishlistReducer = createReducer(initialState, (builder) => {
   builder
-  .addCase("addToWishlist",(state,action)=>{
-    const item = action.payload;
-    const isItemExist = state.wishlist.find((i)=>i._id === item._id);
-    if(isItemExist){
-      return {
-        ...state,
-      wishlist : state.wishlist.map((i)=>i._id === isItemExist._id ? item : i)
+    .addCase("addToWishlist", (state, action) => {
+      const item = action.payload;
+      const exists = state.wishlist.find((i) => i._id === item._id);
+
+      if (exists) {
+        return {
+          ...state,
+          wishlist: state.wishlist.map((i) =>
+            i._id === exists._id ? item : i,
+          ),
+        };
       }
-    }
-    else {
-      return {
-        ...state,
-        wishlist : [...state.wishlist, item]
-      }
-    }
-  })
-  .addCase('removefromWishlist',(state,action)=>{
-    return {
+
+      return { ...state, wishlist: [...state.wishlist, item] };
+    })
+    .addCase("removefromWishlist", (state, action) => ({
       ...state,
-    wishlist : state.wishlist.filter((i)=>i._id !== action.payload)
-    }
-  })
-})
+      wishlist: state.wishlist.filter((i) => i._id !== action.payload),
+    }))
+    .addCase("clearWishlist", (state) => ({ ...state, wishlist: [] }));
+});

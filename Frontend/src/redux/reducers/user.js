@@ -3,7 +3,10 @@ import { createReducer } from "@reduxjs/toolkit";
 const initialState = {
   isAuthenticated: false,
   user: null,
-  loading: false,
+  // Starts true: the very first render happens before `loadUser` dispatches,
+  // so a false value here makes protected routes redirect a signed-in user to
+  // /login on every refresh. It flips to false once loadUser settles.
+  loading: true,
   error: null,
   success : null,
   Addressmessage : null,
@@ -82,7 +85,7 @@ export const userReducer = createReducer(initialState, (builder) => {
     .addCase("logoutUserRequest", (state) => {
       state.loading = true;
     })
-    .addCase("logoutUserSuccess", (state, action) => {
+    .addCase("logoutUserSuccess", (state) => {
       state.loading = false;
       state.isAuthenticated = false;
       state.user = null;

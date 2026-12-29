@@ -1,22 +1,21 @@
-import React from 'react'
-import ShopLogin from "../../components/ShopLogin/ShopLogin.jsx"
-import { useSelector } from 'react-redux';
-import { useNavigate } from 'react-router-dom';
-import { useEffect } from 'react';
+import React, { useEffect } from "react";
+import { useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
+
+import ShopLogin from "../../components/ShopLogin/ShopLogin.jsx";
+
 const ShopLoginPage = () => {
+  const { isSeller } = useSelector((state) => state.seller);
+  const navigate = useNavigate();
 
-    const {isSeller,seller} = useSelector((state)=>state.seller);
-    const navigate = useNavigate();
-    useEffect(()=>{
-      if(isSeller === true){
-      navigate('/dashboard');
-      }
-    },[seller,isSeller])
-  return (
-    <div>
-      <ShopLogin/>
-    </div>
-  )
-}
+  // Skip the form entirely when the seller session is already live.
+  useEffect(() => {
+    if (isSeller === true) {
+      navigate("/dashboard", { replace: true });
+    }
+  }, [isSeller, navigate]);
 
-export default ShopLoginPage
+  return <ShopLogin />;
+};
+
+export default ShopLoginPage;

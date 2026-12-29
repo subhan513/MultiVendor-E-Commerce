@@ -1,22 +1,11 @@
-import React from 'react'
-import AdminHeader from '../components/Layout/AdminHeader'
-import AdminSideBar from '../components/Admin/Layout/AdminSideBar'
-import AllEvents from '../components/Admin/AllEvents.jsx';
+import React from "react";
+import AdminLayout from "../components/Admin/Layout/AdminLayout.jsx";
+import AllEvents from "../components/Admin/AllEvents.jsx";
 
-const AdminDashboardEvents = () => {
-  return (
-    <div>
-    <AdminHeader />
-    <div className="w-full flex">
-      <div className="flex items-start justify-between w-full">
-        <div className="w-[80px] md:w-[330px]">
-          <AdminSideBar active={6} />
-        </div>
-        <AllEvents />
-      </div>
-    </div>
-  </div>
-  )
-}
+const AdminDashboardEvents = () => (
+  <AdminLayout active={6} title="Events" subtitle="SUBEvents">
+    <AllEvents />
+  </AdminLayout>
+);
 
-export default AdminDashboardEvents
+export default AdminDashboardEvents;
