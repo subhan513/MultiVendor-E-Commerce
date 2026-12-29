@@ -176,7 +176,7 @@ const Header = ({ activeHeading }) => {
             <input
               id="header-search"
               type="search"
-              placeholder="Search for products, brands and more…"
+              placeholder="Search refurbished phones, laptops, consoles…"
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               className="h-11 w-full pl-4 pr-11 rounded-xl border border-ink-200 bg-white text-ink-800 placeholder-ink-400 shadow-soft transition focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
@@ -350,7 +350,7 @@ const Header = ({ activeHeading }) => {
             <input
               id="header-search-mobile"
               type="search"
-              placeholder="Search products…"
+              placeholder="Search refurbished devices…"
               value={searchTerm}
               onChange={(event) => setSearchTerm(event.target.value)}
               className="h-10 w-full pl-3 pr-10 rounded-xl border border-ink-200 bg-white text-ink-800 placeholder-ink-400 transition focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
