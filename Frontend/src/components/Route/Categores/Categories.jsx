@@ -217,7 +217,7 @@ const Categories = () => {
           {general.length > 0 && (
             <>
               <h3 className="mt-12 font-display text-[13px] font-semibold uppercase tracking-[0.14em] text-ink-400">
-                Also on Shopo
+                Also on ReCell
               </h3>
               <p className="mt-1 text-[13px] text-ink-500">
                 Brand-new general goods from the same shops. These listings are

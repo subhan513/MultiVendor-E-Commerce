@@ -118,7 +118,7 @@ const FAQS = [
       <div className="space-y-3">
         <p className="text-sm leading-relaxed text-ink-600">
           The warranty is given by the refurbisher who sold the device, not by
-          Shopo. Sellers commit to a term when they create the listing and it
+          ReCell. Sellers commit to a term when they create the listing and it
           is shown on the product page, so you know the cover before you buy.
           The available terms are:
         </p>

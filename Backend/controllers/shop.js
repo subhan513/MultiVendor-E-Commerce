@@ -42,7 +42,7 @@ router.post("/shop-create", upload.single("avatar"), async (req, res, next) => {
 
     await sendMail({
       email: seller.email,
-      subject: "Activate your Shopo seller account",
+      subject: "Activate your ReCell seller account",
       message: `Hello ${seller.name || "there"}, click the link below to activate your shop:\n\n${url}\n\nThis link expires in 5 minutes.`,
     });
 

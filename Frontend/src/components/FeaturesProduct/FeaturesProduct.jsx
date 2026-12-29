@@ -51,7 +51,7 @@ const FeaturesProduct = () => {
           emptyDescription="No shop has published a listing so far. If you have stock to sell — refurbished devices or brand-new goods — this is where it would appear."
           emptyAction={
             <Button to="/shop-create" variant="primary">
-              Open a store on Shopo
+              Open a store on ReCell
             </Button>
           }
         />

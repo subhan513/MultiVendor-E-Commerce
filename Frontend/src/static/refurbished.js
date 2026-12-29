@@ -252,7 +252,7 @@ export const LISTING_TYPE_FILTER_OPTIONS = [
  * whole module exists to replace.
  *
  * Be clear about what this is: the **seller** states which tests they ran, not
- * the platform. Shopo does not take delivery of the device and cannot test it.
+ * the platform. ReCell does not take delivery of the device and cannot test it.
  * What the platform contributes is the fixed vocabulary, the requirement to
  * answer, and the fact that an unticked box is visible to the buyer — a seller
  * who skips the camera test cannot hide that they skipped it. Combined with

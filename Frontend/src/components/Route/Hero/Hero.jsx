@@ -56,7 +56,13 @@ const Hero = () => {
   // Only what a visitor can actually browse: counting hidden stock
   // would promise listings that no filter on the site can reach.
   const products = catalogueProducts(allProducts);
-  const events = Array.isArray(allevents) ? allevents : [];
+  // "Running offers" has to mean offers that are running. An event whose
+  // window has closed is history, and counting it here would put a number on
+  // the hero that the offers section itself refuses to show.
+  const events = (Array.isArray(allevents) ? allevents : []).filter((event) => {
+    const ends = new Date(event?.endDate ?? event?.Finish_Date ?? "").getTime();
+    return Number.isFinite(ends) && ends > Date.now();
+  });
 
   const refurbishedCount = products.filter(
     (product) => product?.listingType === "refurbished",
@@ -146,7 +152,7 @@ const Hero = () => {
                 to="/shop-create"
                 className="inline-flex h-12 items-center justify-center rounded-xl border border-white/25 px-6 text-[15px] font-semibold text-white transition hover:bg-white/10 active:scale-[0.98]"
               >
-                Open a store on Shopo
+                Open a store on ReCell
               </Link>
             </div>
 

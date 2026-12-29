@@ -686,7 +686,7 @@ const ConditionReport = ({ data }) => {
 
               <p className="mt-2.5 text-xs leading-relaxed text-ink-500">
                 Declared by the seller, who is answerable for a confirmed test
-                the device fails. Shopo does not handle the device and does not
+                the device fails. ReCell does not handle the device and does not
                 test it itself.
               </p>
             </div>

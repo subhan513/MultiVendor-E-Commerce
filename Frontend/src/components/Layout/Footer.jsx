@@ -6,6 +6,7 @@ import {
   AiOutlineTwitter,
 } from "react-icons/ai";
 import { Link } from "react-router-dom";
+import { BrandLockup } from "./Brand.jsx";
 import { toast } from "react-toastify";
 import {
   footercompanyLinks,
@@ -84,18 +85,7 @@ const Footer = () => {
 
       <div className="mx-auto grid w-11/12 max-w-[1440px] gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <Link
-            to="/"
-            className="inline-flex items-center gap-2 font-display text-xl font-semibold tracking-tight text-white"
-          >
-            <span
-              aria-hidden="true"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-accent-500 text-base font-bold text-white"
-            >
-              S
-            </span>
-            Shopo
-          </Link>
+          <BrandLockup tone="dark" size="md" />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-400">
             A marketplace for refurbished consumer electronics. Every device is
             graded against one published scale, sold by a refurbisher we have
@@ -128,7 +118,7 @@ const Footer = () => {
 
       <div className="border-t border-white/10">
         <div className="mx-auto flex w-11/12 max-w-[1440px] flex-col items-center gap-4 py-6 text-sm text-ink-400 sm:flex-row sm:justify-between">
-          <span>© {new Date().getFullYear()} Shopo. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} ReCell. All rights reserved.</span>
           <ul className="flex items-center gap-2" aria-label="Accepted payment methods">
             {PAYMENT_MARKS.map((mark) => (
               <li

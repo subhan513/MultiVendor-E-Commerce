@@ -51,7 +51,7 @@ const GradingScale = () => (
           </h2>
           <p className="mt-3 text-sm leading-relaxed text-ink-600 md:text-base">
             You cannot hold a device before you buy it, so guessing from photos
-            is not good enough. Every refurbished listing on Shopo is graded
+            is not good enough. Every refurbished listing on ReCell is graded
             against this one published scale, states a warranty term, and
             discloses the wear in writing. If a device arrives below its stated
             grade, that is a mis-grade you can raise a refund request against.

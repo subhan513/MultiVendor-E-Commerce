@@ -5,7 +5,7 @@ import styles from "../../../styles/styles";
 import { CONDITION_GRADES } from "../../../static/refurbished";
 
 /**
- * Closing band: what a seller actually gets on Shopo.
+ * Closing band: what a seller actually gets on ReCell.
  *
  * ---------------------------------------------------------------------------
  * Why this replaced the sponsor strip
@@ -112,7 +112,7 @@ const Sponsord = () => (
             id="sell-on-shopo-heading"
             className="font-display text-2xl font-semibold tracking-tight text-white md:text-[32px] md:leading-[1.15]"
           >
-            Open a store on Shopo
+            Open a store on ReCell
           </h2>
           <p className="mt-4 max-w-md text-sm leading-relaxed text-white/65 md:text-[15px]">
             Register a shop, list what you have and manage it yourself. You can

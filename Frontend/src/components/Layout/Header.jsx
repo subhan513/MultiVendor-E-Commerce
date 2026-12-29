@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { BrandLockup } from "./Brand.jsx";
 import { useSelector } from "react-redux";
 import {
   AiOutlineHeart,
@@ -173,11 +174,7 @@ const Header = ({ activeHeading }) => {
       {/* ============================ desktop top bar ============================ */}
       <div className={styles.section}>
         <div className="hidden md:flex h-[80px] items-center justify-between gap-6">
-          <Link to="/" className="shrink-0" aria-label="Shopo home">
-            <span className="text-2xl font-display font-extrabold tracking-tight text-gradient-brand">
-              Shopo
-            </span>
-          </Link>
+          <BrandLockup size="lg" className="shrink-0" />
 
           <form
             ref={searchBoxRef}
@@ -340,11 +337,7 @@ const Header = ({ activeHeading }) => {
             <BiMenuAltLeft size={26} />
           </button>
 
-          <Link to="/" aria-label="Shopo home">
-            <span className="text-xl font-display font-extrabold tracking-tight text-gradient-brand">
-              Shopo
-            </span>
-          </Link>
+          <BrandLockup size="sm" standfirst={false} />
 
           <button
             type="button"
@@ -408,9 +401,7 @@ const Header = ({ activeHeading }) => {
 
           <div className="absolute inset-y-0 left-0 w-[82%] max-w-[320px] bg-white shadow-float flex flex-col animate-slide-in-right">
             <div className="flex items-center justify-between px-4 h-[56px] border-b border-ink-200">
-              <span className="text-lg font-display font-extrabold text-gradient-brand">
-                Shopo
-              </span>
+              <BrandLockup size="sm" />
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(false)}

@@ -96,7 +96,7 @@ const SignUp = () => {
       >
         <AuthNotice tone="success" title="Activation email sent.">
           We emailed an activation link to <strong>{sentTo}</strong>. Open it to
-          finish setting up your Shopo account — the link expires shortly, so
+          finish setting up your ReCell account — the link expires shortly, so
           don&apos;t wait too long.
         </AuthNotice>
 
@@ -141,7 +141,7 @@ const SignUp = () => {
             to="/shop-create"
             className="font-semibold text-brand-700 hover:text-brand-800"
           >
-            Sell on Shopo
+            Sell on ReCell
           </Link>
         </>
       }
@@ -226,7 +226,7 @@ const SignUp = () => {
         </Button>
 
         <p className="text-center text-xs leading-relaxed text-ink-500">
-          By creating an account you agree to Shopo&apos;s terms of service and
+          By creating an account you agree to ReCell&apos;s terms of service and
           privacy policy.
         </p>
       </form>
