@@ -13,15 +13,36 @@ if (!cached) {
   cached = global._mongooseCache = { conn: null, promise: null };
 }
 
-const connectDatabase = async () => {
-  if (cached.conn) return cached.conn;
+/* mongoose.connection.readyState */
+const DISCONNECTED = 0;
+const CONNECTED = 1;
+const DISCONNECTING = 3;
 
+const connectDatabase = async () => {
   const uri = process.env.DB_URL;
 
   if (!uri) {
     throw new Error(
       "DB_URL is not set. Add it to the environment before starting the server.",
     );
+  }
+
+  const state = mongoose.connection.readyState;
+
+  // Only a genuinely connected handle may short-circuit. Returning `cached.conn`
+  // on its own was not safe: a serverless instance can be frozen and thawed
+  // with its socket already gone, which leaves a resolved promise sitting next
+  // to a dead connection. The readiness gate in app.js would then return
+  // instantly, `bufferCommands: false` would make every query throw, and
+  // nothing would ever trigger a reconnect.
+  if (cached.conn && state === CONNECTED) return cached.conn;
+
+  // Drop a stale handle so the connect below actually runs. `connecting` (2)
+  // is deliberately left alone: a connect is already in flight and awaiting
+  // the cached promise is the right thing to do.
+  if (state === DISCONNECTED || state === DISCONNECTING) {
+    cached.conn = null;
+    cached.promise = null;
   }
 
   if (!cached.promise) {
