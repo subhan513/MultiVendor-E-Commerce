@@ -29,10 +29,17 @@ const connectDatabase = async () => {
 
     cached.promise = mongoose
       .connect(uri, {
-        // Fail fast instead of hanging the request for the default 30s.
-        serverSelectionTimeoutMS: 10000,
-        socketTimeoutMS: 45000,
-        maxPoolSize: 10,
+        // Fail fast instead of hanging for the default 30s. Kept below the
+        // platform's function timeout so a connection problem surfaces as a
+        // clear message rather than an opaque gateway timeout.
+        serverSelectionTimeoutMS: 8000,
+        socketTimeoutMS: 20000,
+        // Serverless instances are many and short-lived; a large pool per
+        // instance exhausts the Atlas connection limit.
+        maxPoolSize: 5,
+        // Requests now await the connection (see app.js), so buffering should
+        // never kick in; keep it short so a regression fails loudly.
+        bufferCommands: false,
       })
       .then((m) => {
         console.log(`Connected to database: ${m.connection.name}`);

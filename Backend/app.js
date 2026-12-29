@@ -3,6 +3,7 @@ const cors = require("cors");
 const cookieParser = require("cookie-parser");
 
 const errorMiddleware = require("./middleware/error.js");
+const connectDatabase = require("./db/Database.js");
 
 const app = express();
 
@@ -63,6 +64,29 @@ app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ extended: true, limit: "50mb" }));
 app.use(cookieParser());
 
+/* ------------------------------------------------- Database readiness */
+
+/**
+ * Wait for the database before running any API handler.
+ *
+ * Connecting at import time is fire-and-forget, so on a serverless cold start
+ * the handler runs first, Mongoose buffers the query, and it fails with
+ * "Operation `x.find()` buffering timed out after 10000ms" — which is exactly
+ * what /getallproducts and /getallevents returned in production. A warm
+ * instance happened to succeed, making it look intermittent.
+ *
+ * connectDatabase() caches its promise, so after the first call this resolves
+ * immediately and adds no measurable latency.
+ */
+app.use("/api", async (req, res, next) => {
+  try {
+    await connectDatabase();
+    next();
+  } catch (err) {
+    next(err);
+  }
+});
+
 /* ------------------------------------------------------------ API routes */
 
 app.use("/api/v2/payment", payment);
@@ -86,7 +110,13 @@ app.get("/test", (req, res) => {
 });
 
 app.get("/api/v2/health", (req, res) => {
-  res.status(200).json({ success: true, message: "OK" });
+  const mongoose = require("mongoose");
+  const states = ["disconnected", "connected", "connecting", "disconnecting"];
+  res.status(200).json({
+    success: true,
+    message: "OK",
+    database: states[mongoose.connection.readyState] || "unknown",
+  });
 });
 
 /* ------------------------------------------------------------- Not found */
