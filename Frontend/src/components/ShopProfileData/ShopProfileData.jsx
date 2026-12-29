@@ -5,6 +5,7 @@ import { format } from "timeago.js";
 import ProductCard from "../Route/ProductCard/ProductCard";
 import Ratings from "../ProductDetails/Ratings";
 import { getAllProductsShop } from "../../redux/actions/product";
+import { catalogueProducts } from "../Route/storefront";
 import { getAllevents } from "../../redux/actions/event";
 import { Button, Card, EmptyState, ProductCardSkeleton, cx } from "../ui";
 import { Avatar } from "../Shop/dashboardUi";
@@ -31,10 +32,13 @@ const ShopProfileData = ({ isOwner }) => {
     dispatch(getAllevents(id));
   }, [dispatch, id]);
 
-  const productList = useMemo(
-    () => (Array.isArray(products) ? products : []),
-    [products],
-  );
+  // A shop's public page is part of the storefront, so it shows what the rest
+  // of the storefront shows: listings that belong to one of the departments
+  // this marketplace sells. A seller who still has stock from before the
+  // catalogue narrowed sees it in their own dashboard, where they can edit or
+  // remove it, but a shopper is not shown a product this marketplace does not
+  // deal in.
+  const productList = useMemo(() => catalogueProducts(products), [products]);
   const eventList = useMemo(
     () => (Array.isArray(events) ? events : []),
     [events],
