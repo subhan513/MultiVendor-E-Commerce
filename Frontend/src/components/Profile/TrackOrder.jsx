@@ -1,9 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import React, { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { FiCheck, FiPackage } from "react-icons/fi";
 import { MdOutlineTrackChanges } from "react-icons/md";
-import { getAllOrders } from "../../redux/actions/order";
 import {
   Badge,
   Button,
@@ -18,6 +16,7 @@ import {
   formatCurrency,
   statusTone,
 } from "./ProfileContent";
+import { useUserOrders } from "./useUserOrders";
 
 /**
  * Human copy for each status the backend can set. The keys are the exact
@@ -69,30 +68,16 @@ const normaliseStatus = (status) =>
   status === "Processing refund" ? "ProcessingRefund" : status;
 
 const TrackOrder = () => {
-  const dispatch = useDispatch();
-  const { orders, isLoading } = useSelector((state) => state.order);
-  const { user } = useSelector((state) => state.user);
   const { id } = useParams();
 
-  const userId = user?._id;
-  const [requested, setRequested] = useState(false);
+  // Same source as the profile tabs, including the fetch-on-mount, so a direct
+  // visit or a refresh of /user/track/order/:id is not an empty screen.
+  const { orders, loading } = useUserOrders();
 
-  // Fetch on mount so a direct visit or a refresh of /user/track/order/:id
-  // isn't an empty screen.
-  useEffect(() => {
-    if (!userId) return;
-    setRequested(true);
-    dispatch(getAllOrders(userId));
-  }, [dispatch, userId]);
-
-  const list = Array.isArray(orders) ? orders : [];
   const data = useMemo(
-    () => list.find((item) => item?._id === id),
-    [list, id],
+    () => orders.find((item) => item?._id === id),
+    [orders, id],
   );
-
-  // `!requested` covers the first paint, before the fetch effect has run.
-  const loading = isLoading || !userId || !requested;
 
   const isRefund = REFUND_STATUSES.includes(data?.status);
   const flow = isRefund ? REFUND_FLOW : FULFILMENT_FLOW;

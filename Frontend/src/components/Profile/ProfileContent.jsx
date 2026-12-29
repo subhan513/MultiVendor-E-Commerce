@@ -20,8 +20,8 @@ import {
   UpdateUserAddress,
   UpdateUserInformation,
 } from "../../redux/actions/user";
-import { getAllOrders } from "../../redux/actions/order";
 import { getApiErrorMessage } from "../../utils/apiError";
+import { useUserOrders } from "./useUserOrders";
 import {
   Badge,
   Button,
@@ -335,28 +335,6 @@ const ProfileAvatar = ({ user }) => {
 /* ------------------------------------------------------------ order panels */
 
 /** One hook so every order panel fetches on mount, including on a direct visit. */
-const useUserOrders = () => {
-  const dispatch = useDispatch();
-  const { orders, isLoading, error } = useSelector((state) => state.order);
-  const { user } = useSelector((state) => state.user);
-  const userId = user?._id;
-  const [requested, setRequested] = useState(false);
-
-  useEffect(() => {
-    if (!userId) return;
-    setRequested(true);
-    dispatch(getAllOrders(userId));
-  }, [dispatch, userId]);
-
-  return {
-    orders: Array.isArray(orders) ? orders : [],
-    // Treat "no user yet" and "not asked yet" as loading, so a signed-in
-    // customer never sees an empty state flash on the first paint or while
-    // the session is still being restored.
-    loading: isLoading || !userId || !requested,
-    error,
-  };
-};
 
 const OrderList = ({
   orders,

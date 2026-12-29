@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { AiOutlineArrowRight } from "react-icons/ai";
 import styles from "../../../styles/styles";
 import { CONDITION_GRADES } from "../../../static/refurbished";
+import { DeviceShowcase } from "../illustrations/devices.jsx";
 
 /**
  * Storefront hero — the dominant band on the home page.
@@ -20,6 +21,12 @@ import { CONDITION_GRADES } from "../../../static/refurbished";
  *    as applying to refurbished listings rather than to "every listing" —
  *    brand-new stock has no wear to disclose, and overclaiming would make the
  *    grading promise worth less, not more.
+ *  - The right-hand column is imagery, not prose. It used to be a numbered list
+ *    of four paragraphs, which made the hero a wall of text at the exact point
+ *    a visitor is deciding whether to stay. Those four checks are mechanisms
+ *    the site demonstrates on its own pages — the grading band below, the
+ *    condition report on a listing, the FAQ — so the hero now names them in a
+ *    few words each and lets the pages carry the argument.
  */
 
 /**
@@ -28,23 +35,17 @@ import { CONDITION_GRADES } from "../../../static/refurbished";
  * the mandatory grade on the listing form, the warranty term the seller
  * commits to, and the refund request available on a delivered order.
  */
+/**
+ * The four checks a refurbished listing passes, each in a handful of words.
+ * Every one names a mechanism that exists: admin shop approval, the mandatory
+ * grade on the listing form, the warranty term the seller commits to, and the
+ * refund request available on a delivered order.
+ */
 const LISTING_CHECKS = [
-  {
-    title: "The seller is approved",
-    body: "A shop is reviewed by an administrator before and while it trades. Payouts are released on approval too.",
-  },
-  {
-    title: "Refurbished stock is graded",
-    body: `A listing marked refurbished cannot be published without a grade — one of ${CONDITION_GRADES.length} published grades, not the seller's own words.`,
-  },
-  {
-    title: "A warranty term is stated",
-    body: "The seller commits to a term on the listing, so the cover is visible before you pay rather than after.",
-  },
-  {
-    title: "You can open a refund",
-    body: "If a delivered device does not match its grade, request a refund on the order and the published definition is what the seller is held to.",
-  },
+  "Seller approved by an admin",
+  `Graded on ${CONDITION_GRADES.length} published grades`,
+  "Warranty term stated upfront",
+  "Refund if the grade is wrong",
 ];
 
 const Hero = () => {
@@ -104,7 +105,7 @@ const Hero = () => {
       />
 
       <div className={`${styles.section} relative py-16 md:py-24 lg:py-28`}>
-        <div className="grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
+        <div className="grid items-center gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:gap-14">
           <div className="animate-fade-up">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/90">
               <span
@@ -125,13 +126,9 @@ const Hero = () => {
               </span>
             </h1>
 
-            <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-white/70 md:text-lg">
-              Phones, laptops, consoles and cameras from refurbishers we have
-              approved. A refurbished listing carries a condition grade from one
-              published scale, a warranty term the seller commits to, and a
-              refund request you can open if the device does not match its
-              grade. Our shops stock brand-new goods too, and those say so
-              plainly.
+            <p className="mt-5 max-w-md text-[15px] leading-relaxed text-white/70 md:text-lg">
+              Phones, laptops, consoles and cameras — graded, warranted, and
+              sold by refurbishers we have approved.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -163,61 +160,60 @@ const Hero = () => {
               ))}
             </dl>
 
-            <p className="mt-8 max-w-xl border-l-2 border-emerald-400/60 pl-4 text-[13px] leading-relaxed text-white/55">
-              The world generated 62 million tonnes of e-waste in 2022 and only
-              22.3% of it was formally collected and recycled. Keeping a working
-              device in use is the cheapest way to not add to that figure.
-              <span className="mt-1 block text-[11px] uppercase tracking-[0.12em] text-white/40">
-                Source: UN Global E-waste Monitor 2024
-              </span>
-            </p>
+            {/* The four checks, as chips rather than paragraphs. Each one is
+                shown in full on the page it belongs to. */}
+            <ul className="mt-9 flex flex-wrap gap-2">
+              {LISTING_CHECKS.map((check) => (
+                <li
+                  key={check}
+                  className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[12px] font-medium text-white/75"
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    className="h-3.5 w-3.5 shrink-0 text-emerald-300"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="m3 8.4 3.2 3.2L13 5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  {check}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          {/* What a refurbished listing has to clear before a buyer sees it.
-              The grading scale has its own band further down the page, so this
-              panel states the checks around it rather than repeating them. The
-              grade count is read from CONDITION_GRADES so the claim cannot
-              drift away from the enforced vocabulary. */}
+          {/* Imagery, not prose. The devices are drawn in code (see
+              ../illustrations/devices.jsx), so there is nothing to hotlink and
+              nothing to 404 — and no manufacturer's photograph standing in for
+              stock nobody has listed yet.
+
+              One grade chip rides on top of the artwork. It is the single piece
+              of text here, because the grade is the whole proposition: it is
+              read from CONDITION_GRADES, so it cannot name a grade the listing
+              form does not enforce. */}
           <div className="relative">
-            <div
-              aria-hidden="true"
-              className="absolute -inset-6 rounded-[40px] bg-white/5 blur-2xl"
-            />
-            <div className="relative rounded-2xl border border-white/15 bg-white/10 p-5 shadow-float backdrop-blur-sm sm:p-6 md:p-7">
-              <h2 className="font-display text-base font-semibold text-white sm:text-lg">
-                What a device clears before you see it
-              </h2>
+            <DeviceShowcase />
 
-              <ol className="mt-5 space-y-4">
-                {LISTING_CHECKS.map((check, index) => (
-                  <li key={check.title} className="flex gap-3.5">
-                    <span
-                      aria-hidden="true"
-                      className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/20 bg-white/10 text-[13px] font-bold text-white"
-                    >
-                      {index + 1}
-                    </span>
-                    <span>
-                      <span className="block text-sm font-semibold text-white">
-                        {check.title}
-                      </span>
-                      <span className="mt-0.5 block text-[13px] leading-relaxed text-white/60">
-                        {check.body}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-
-              <Link
-                to="/faq"
-                className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-300 transition hover:text-emerald-200 hover:underline"
-              >
-                Read how grading and refunds work
-                <AiOutlineArrowRight aria-hidden="true" size={14} />
-              </Link>
+            <div className="pointer-events-none absolute left-1/2 top-[6%] flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-white/20 bg-ink-900/70 px-4 py-2 shadow-float backdrop-blur-sm sm:left-auto sm:right-[4%] sm:translate-x-0">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full bg-emerald-400"
+              />
+              <span className="text-[12px] font-semibold tracking-tight text-white">
+                {CONDITION_GRADES[0].label}
+              </span>
+              <span className="text-[11px] font-medium text-white/55">
+                {CONDITION_GRADES[0].short}
+              </span>
             </div>
           </div>
+
         </div>
       </div>
     </section>

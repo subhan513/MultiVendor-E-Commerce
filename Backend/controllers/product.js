@@ -11,6 +11,51 @@ const {
   isAdmin,
 } = require("../middleware/auth");
 const Order = require("../model/order");
+/**
+ * The functional tests a seller may claim, mirroring the published list in
+ * Frontend/src/static/refurbished.js. Kept here as well because the API cannot
+ * trust the client: anything not on this list is dropped rather than stored, so
+ * a listing can never display a test the platform does not recognise.
+ */
+const FUNCTIONAL_CHECKS = [
+  "powers-on",
+  "no-cracks",
+  "charging",
+  "buttons",
+  "audio",
+  "wireless",
+  "touchscreen",
+  "cameras",
+  "biometrics",
+  "cellular",
+  "original-display",
+  "keyboard",
+  "webcam",
+  "ports",
+  "thermals",
+  "disc-drive",
+  "video-out",
+  "shutter",
+  "optics",
+  "autofocus",
+  "factory-reset",
+];
+
+/**
+ * Accepts the checks as either a repeated multipart field (an array) or a
+ * single value, keeps only recognised ones, and removes duplicates.
+ */
+const normaliseFunctionalChecks = (value) => {
+  const incoming = Array.isArray(value) ? value : value ? [value] : [];
+  return [
+    ...new Set(
+      incoming
+        .map((item) => String(item).trim())
+        .filter((item) => FUNCTIONAL_CHECKS.includes(item)),
+    ),
+  ];
+};
+
 router.post(
   "/create-product",
   // Without this guard any caller could create a product under any shop
@@ -70,6 +115,7 @@ router.post(
         // Normalised, never trusted raw: an unknown value would otherwise
         // fail schema validation with an unhelpful message.
         listingType,
+        functionalChecks: normaliseFunctionalChecks(req.body.functionalChecks),
         images,
         shop,
         shopId: shop._id,
@@ -82,6 +128,9 @@ router.post(
         delete productData.condition;
         delete productData.conditionNotes;
         delete productData.batteryHealth;
+        // Unused stock has not been inspected and restored; claiming tests on
+        // it would say the opposite of what "brand new" means.
+        productData.functionalChecks = [];
       }
 
       const product = await Product.create(productData);

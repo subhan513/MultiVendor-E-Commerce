@@ -63,17 +63,33 @@ const FAQS = [
     id: "tested",
     question: "Are devices tested before they are listed?",
     answer: (
-      <p className="text-sm leading-relaxed text-ink-600">
-        Functional testing is the refurbisher&rsquo;s responsibility, and the
-        grade they choose is a statement about it: everything from Like New down
-        to Fair is defined as fully functional with all features tested, and
-        only For Parts may be sold without a guarantee that the device powers
-        on. Listings in battery-powered departments — smartphones, laptops,
-        tablets and wearables — also report a battery health percentage. We do
-        not take delivery of stock ourselves, so we do not bench-test it; what
-        we enforce is that the claim is made in a fixed vocabulary that a refund
-        can be measured against.
-      </p>
+      <>
+        <p className="text-sm leading-relaxed text-ink-600">
+          Yes, and the listing shows you exactly which tests were run. Every
+          refurbished listing carries a functional test checklist drawn from a
+          fixed list for that kind of device — a phone is asked about its
+          cameras, SIM, biometrics and whether the display is original; a
+          console about its disc drive, ports and video output; a camera about
+          its shutter count, optics and autofocus.
+        </p>
+        <p className="mt-3 text-sm leading-relaxed text-ink-600">
+          What matters is that the unticked boxes stay on the page. A test the
+          seller did not run is shown to you as{" "}
+          <span className="font-medium text-ink-700">not tested</span>, rather
+          than left out, so you can see the gaps and not only the claims. The
+          grade works alongside it: everything from Like New down to Fair is
+          defined as fully functional, and only For Parts may be sold without a
+          guarantee that the device powers on. Battery-powered departments also
+          report a battery health percentage.
+        </p>
+        <p className="mt-3 text-sm leading-relaxed text-ink-600">
+          To be plain about who does what: we do not take delivery of stock, so
+          we do not bench-test it ourselves. The seller declares the tests, and
+          is answerable through a refund for a confirmed test the device fails.
+          What the platform enforces is the vocabulary, the requirement to
+          answer, and the visibility of an unanswered test.
+        </p>
+      </>
     ),
   },
   {

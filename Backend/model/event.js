@@ -84,6 +84,15 @@ const eventSchema  = new mongoose.Schema({
     max : [60, "Warranty cannot exceed 60 months"],
     default : 0,
   },
+  // Which functional tests the seller confirms they ran. A grade covers how a
+  // device looks; these cover whether it works, which is what a photograph
+  // cannot show. Values come from the published list in
+  // Frontend/src/static/refurbished.js, so an unticked test shows on the
+  // listing as untested rather than merely going unmentioned.
+  functionalChecks : {
+    type : [String],
+    default : [],
+  },
 
   shop : {
     type : Object,

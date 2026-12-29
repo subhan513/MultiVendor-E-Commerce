@@ -20,22 +20,49 @@ export { LISTING_TYPE_FILTER_OPTIONS };
 
 /**
  * This marketplace carries one thing: refurbished consumer electronics.
- * `categoriesData` is the whole catalogue, so a product filed under anything
- * else does not belong on the storefront — it is a record from before the
- * catalogue was narrowed, or a listing under a department no longer carried.
+ * `categoriesData` is the current catalogue, so a product filed under anything
+ * else is either a listing from a department no longer carried, or stock that
+ * does not belong on an electronics marketplace at all.
  *
- * Such records are hidden from the customer-facing surfaces rather than
- * deleted: the seller still sees them in their own dashboard and can correct
- * the category or remove them. Hiding is a display decision, not a data change,
- * which is why this lives here and not in the reducer.
+ * Only the second kind is hidden. The first kind is still an electronics
+ * listing a seller made in good faith, and dropping it because the taxonomy was
+ * renamed underneath them would erase their work silently — which is why the
+ * retired *device* names below still count as in-catalogue. Such a product
+ * shows on the storefront under the category its seller actually chose; it just
+ * will not match one of the current department filters until the seller
+ * re-saves it. That is visible and fixable, rather than invisible.
+ *
+ * Non-device departments are not listed here on purpose: clothing, cosmetics
+ * and pet supplies have no place on a refurbished-electronics storefront, and
+ * no condition grade can be meaningfully applied to them. They stay visible in
+ * the seller's own dashboard, so the seller can re-file or remove them. Hiding
+ * is a display decision, not a data change, which is why this lives in the
+ * storefront helpers and not in the reducer.
  */
+const normalise = (value) => String(value ?? "").trim().toLowerCase();
+
+/**
+ * Device departments this storefront used to carry, kept so listings made
+ * before the catalogue was narrowed are not dropped. Taken from the retired
+ * `categoriesData`, electronics entries only.
+ */
+const RETIRED_DEVICE_CATEGORIES = [
+  "Computers and Laptops",
+  "Mobile and Tablets",
+  "Music and Gaming",
+  "Accesories",
+];
+
 const CATALOGUE_CATEGORIES = new Set(
-  categoriesData.map((department) => department.title.trim().toLowerCase()),
+  [
+    ...categoriesData.map((department) => department.title),
+    ...RETIRED_DEVICE_CATEGORIES,
+  ].map(normalise),
 );
 
 /** True when a product is filed under a department this marketplace carries. */
 export const inCatalogue = (product) =>
-  CATALOGUE_CATEGORIES.has(String(product?.category ?? "").trim().toLowerCase());
+  CATALOGUE_CATEGORIES.has(normalise(product?.category));
 
 /** Drops anything outside the catalogue. Never mutates the redux-owned array. */
 export const catalogueProducts = (products) =>
@@ -251,10 +278,8 @@ export const applyProductFilters = (
   let list = catalogueProducts(products);
 
   if (category) {
-    const needle = category.trim().toLowerCase();
-    list = list.filter(
-      (item) => String(item?.category ?? "").trim().toLowerCase() === needle,
-    );
+    const needle = normalise(category);
+    list = list.filter((item) => normalise(item?.category) === needle);
   }
 
   // Condition and warranty are the two disclosures a refurbished buyer

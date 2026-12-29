@@ -28,6 +28,8 @@ import {
   conditionGrade,
   listingTypeMeta,
   maskedSerial,
+  functionalChecksFor,
+  functionalCheckLabel,
   requiresGrading,
   warrantyLabel,
 } from "../../static/refurbished";
@@ -414,6 +416,29 @@ const ConditionReport = ({ data }) => {
   const notes = trimmed(data?.conditionNotes);
   const accessories = trimmed(data?.includedAccessories);
 
+  /* The functional inspection, shown as asked-and-answered rather than as a
+     list of ticks. A buyer learns as much from a test the seller did not run
+     as from one they did, so the untested rows stay on the page instead of
+     being filtered out — that is the difference between a disclosure and a
+     marketing badge. Rows come from the department's own question set, so a
+     listing cannot claim a test the platform never asks for. */
+  const confirmedChecks = Array.isArray(data?.functionalChecks)
+    ? data.functionalChecks
+    : [];
+  const askedChecks = functionalChecksFor(data?.category);
+  const inspection = askedChecks.map((check) => ({
+    value: check.value,
+    label: check.label,
+    confirmed: confirmedChecks.includes(check.value),
+  }));
+  /* Anything the seller claimed that this department is not asked (a category
+     changed after listing, say) is still shown, so nothing is hidden. */
+  const extraChecks = confirmedChecks
+    .filter((value) => !askedChecks.some((check) => check.value === value))
+    .map((value) => ({ value, label: functionalCheckLabel(value), confirmed: true }));
+  const inspectionRows = [...inspection, ...extraChecks];
+  const confirmedCount = inspectionRows.filter((row) => row.confirmed).length;
+
   const warrantyMonths = Number(data?.warrantyMonths);
   const hasWarranty = Number.isFinite(warrantyMonths) && warrantyMonths > 0;
 
@@ -590,6 +615,80 @@ const ConditionReport = ({ data }) => {
                 </div>
               )}
             </dl>
+          )}
+
+          {inspectionRows.length > 0 && (
+            <div>
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-sm font-medium text-ink-700">
+                  Functional tests
+                </p>
+                <p className="text-xs tabular-nums text-ink-500">
+                  {confirmedCount} of {inspectionRows.length} confirmed
+                </p>
+              </div>
+
+              <ul className="mt-2.5 space-y-1.5">
+                {inspectionRows.map((row) => (
+                  <li
+                    key={row.value}
+                    className="flex items-start gap-2.5 text-sm"
+                  >
+                    {row.confirmed ? (
+                      <svg
+                        viewBox="0 0 20 20"
+                        className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
+                        aria-hidden="true"
+                      >
+                        <circle cx="10" cy="10" r="9" fill="currentColor" opacity="0.14" />
+                        <path
+                          d="m6 10.3 2.6 2.6L14.2 7.3"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    ) : (
+                      <svg
+                        viewBox="0 0 20 20"
+                        className="mt-0.5 h-4 w-4 shrink-0 text-ink-300"
+                        aria-hidden="true"
+                      >
+                        <circle
+                          cx="10"
+                          cy="10"
+                          r="8"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeDasharray="3 3"
+                        />
+                      </svg>
+                    )}
+                    <span
+                      className={
+                        row.confirmed ? "text-ink-700" : "text-ink-400"
+                      }
+                    >
+                      {row.label}
+                      {!row.confirmed && (
+                        <span className="ml-1.5 text-xs text-ink-400">
+                          not tested
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+
+              <p className="mt-2.5 text-xs leading-relaxed text-ink-500">
+                Declared by the seller, who is answerable for a confirmed test
+                the device fails. Shopo does not handle the device and does not
+                test it itself.
+              </p>
+            </div>
           )}
 
           <p className="rounded-xl bg-brand-50/70 p-3.5 text-xs leading-relaxed text-ink-600">

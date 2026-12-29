@@ -101,6 +101,15 @@ originalPrice : {
     type : String,
     trim : true,
   },
+  // Which functional tests the seller confirms they ran. A grade covers how a
+  // device looks; these cover whether it works, which is what a photograph
+  // cannot show. Values come from the published list in
+  // Frontend/src/static/refurbished.js, so an unticked test shows on the
+  // listing as untested rather than merely going unmentioned.
+  functionalChecks : {
+    type : [String],
+    default : [],
+  },
   reviews: [
     {
      user : {

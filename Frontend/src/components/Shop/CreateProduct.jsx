@@ -10,6 +10,7 @@ import {
   WARRANTY_OPTIONS,
   conditionGrade,
   expectsBatteryHealth,
+  functionalChecksFor,
   listingTypeMeta,
   requiresGrading,
 } from "../../static/refurbished";
@@ -71,6 +72,7 @@ const CreateProduct = () => {
     batteryHealth: "",
     serialNumber: "",
     includedAccessories: "",
+    functionalChecks: [],
   });
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -81,9 +83,9 @@ const CreateProduct = () => {
   );
 
 
-  // Two departments share this form, so the 18 categories are offered as
-  // groups rather than one flat list. The group names and their order come
-  // from the data, not from a list repeated here.
+  // Offered as groups rather than one flat list, with the group names and
+  // their order taken from the data rather than repeated here — so adding a
+  // department never means editing this form.
   const categoryGroups = useMemo(() => {
     const groups = [];
     categories.forEach((item) => {
@@ -109,11 +111,28 @@ const CreateProduct = () => {
   const notesRequired =
     graded && GRADES_NEEDING_NOTES.includes(values.condition);
 
+  // Which functional tests this department is worth asking about: a camera
+  // test on a monitor, or a SIM test on a console, is noise that makes the
+  // whole checklist easier to ignore.
+  const availableChecks = useMemo(
+    () => functionalChecksFor(values.category),
+    [values.category],
+  );
+
   // A previous create leaves `success` true in the store, which used to make
   // this screen redirect the moment it mounted. Clear it on entry.
   useEffect(() => {
     dispatch({ type: "clearErrors" });
   }, [dispatch]);
+
+  const toggleCheck = (value) => {
+    setValues((prev) => ({
+      ...prev,
+      functionalChecks: prev.functionalChecks.includes(value)
+        ? prev.functionalChecks.filter((item) => item !== value)
+        : [...prev.functionalChecks, value],
+    }));
+  };
 
   const setField = (key, value) => {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -236,6 +255,14 @@ const CreateProduct = () => {
       if (showBatteryHealth && values.batteryHealth !== "") {
         newForm.append("batteryHealth", values.batteryHealth.trim());
       }
+      // Sent one value per test, which is how multipart carries a list. Only
+      // the tests this department is actually asked about are sent, so
+      // switching category after ticking cannot smuggle an irrelevant claim
+      // onto the listing.
+      const asked = new Set(availableChecks.map((check) => check.value));
+      values.functionalChecks
+        .filter((value) => asked.has(value))
+        .forEach((value) => newForm.append("functionalChecks", value));
     }
     // New stock can still carry a warranty, and a serial is worth recording
     // either way, so these two are sent for both listing types.
@@ -437,6 +464,63 @@ const CreateProduct = () => {
           <p className="mt-1.5 text-xs text-ink-400 text-right">
             {values.conditionNotes.length}/{NOTES_LIMIT}
           </p>
+        </div>
+
+        {/* The functional inspection.
+            A grade says how the device looks; these say whether it works,
+            which is the part a photograph cannot show and a buyer cannot
+            check before paying. Nothing here is required: a seller who has
+            not tested the camera should leave it unticked, because an
+            untested box shows on the listing as untested rather than being
+            quietly omitted. That is the whole point — the buyer sees the gaps,
+            not just the claims. */}
+        <div className="pt-1">
+          <p className="text-sm font-medium text-ink-800">
+            Functional tests you ran
+          </p>
+          <p className="mt-0.5 text-sm text-ink-500">
+            Tick only what you actually tested. Anything left unticked is shown
+            to the buyer as untested, and a ticked test the device fails is a
+            refund you will be held to.
+          </p>
+
+          {values.category ? (
+            <>
+              <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
+                {availableChecks.map((check) => {
+                  const checked = values.functionalChecks.includes(check.value);
+                  return (
+                    <label
+                      key={check.value}
+                      className={cx(
+                        "flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2 text-sm transition",
+                        checked
+                          ? "border-brand-300 bg-brand-50 text-ink-900"
+                          : "border-ink-200 text-ink-700 hover:border-ink-300 hover:bg-ink-50",
+                      )}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleCheck(check.value)}
+                        className="mt-0.5 h-4 w-4 shrink-0 rounded border-ink-300 text-brand-600 focus:ring-brand-500"
+                      />
+                      <span>{check.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+              <p className="mt-2.5 text-xs text-ink-400">
+                {values.functionalChecks.length} of {availableChecks.length}{" "}
+                tests confirmed for this department.
+              </p>
+            </>
+          ) : (
+            <p className="mt-3 rounded-lg border border-dashed border-ink-200 px-3 py-4 text-sm text-ink-500">
+              Choose a category above and the tests for that kind of device
+              will appear here.
+            </p>
+          )}
         </div>
       </FormSection>
       )}

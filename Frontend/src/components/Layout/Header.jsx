@@ -13,11 +13,57 @@ import { RxCross1 } from "react-icons/rx";
 
 import styles from "../../styles/styles";
 import { categoriesData } from "../../static/data.jsx";
-import { catalogueProducts } from "../Route/storefront";
+import {
+  catalogueProducts,
+  onImageError,
+  productImage,
+} from "../Route/storefront";
 import DropDownData from "./DropDownData.jsx";
 import Navbar from "./Navbar.jsx";
 import Cart from "../../Cart/Cart.jsx";
 import Wishlist from "../../Wishlist/Wishlist.jsx";
+
+/**
+ * Search suggestions dropdown.
+ *
+ * Declared at module scope deliberately. It used to be defined inside `Header`,
+ * which gives it a new component identity on every render — so React unmounted
+ * and remounted the whole dropdown on each keystroke. That destroys and rebuilds
+ * its DOM while the shopper is aiming at it, which is how a click on a result
+ * lands on an element that no longer exists and appears to do nothing.
+ */
+const SearchResults = ({ results, query, onPick }) => (
+  <div className="absolute left-0 right-0 top-full mt-2 z-50 bg-white rounded-xl border border-ink-200 shadow-float overflow-hidden animate-fade-in">
+    {results.length === 0 ? (
+      <p className="px-4 py-6 text-sm text-ink-500 text-center">
+        No products match “{query}”.
+      </p>
+    ) : (
+      <ul className="max-h-[320px] overflow-y-auto">
+        {results.map((item) => (
+          <li key={item._id}>
+            <Link
+              to={`/product/${item._id}`}
+              onClick={onPick}
+              className="flex items-center gap-3 px-4 py-2.5 hover:bg-brand-50 transition"
+            >
+              <img
+                src={productImage(item)}
+                onError={onImageError}
+                alt=""
+                className="w-10 h-10 rounded-lg object-cover bg-ink-100 shrink-0"
+                loading="lazy"
+              />
+              <span className="text-sm text-ink-800 line-clamp-1-safe">
+                {item.name}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    )}
+  </div>
+);
 
 const Header = ({ activeHeading }) => {
   const { isAuthenticated, user } = useSelector((state) => state.user);
@@ -122,38 +168,6 @@ const Header = ({ activeHeading }) => {
   const wishlistCount = wishlist?.length || 0;
   const avatarUrl = user?.avatar?.url;
 
-  const SearchResults = ({ onPick }) => (
-    <div className="absolute left-0 right-0 top-full mt-2 z-50 bg-white rounded-xl border border-ink-200 shadow-float overflow-hidden animate-fade-in">
-      {searchResults.length === 0 ? (
-        <p className="px-4 py-6 text-sm text-ink-500 text-center">
-          No products match “{searchTerm.trim()}”.
-        </p>
-      ) : (
-        <ul className="max-h-[320px] overflow-y-auto">
-          {searchResults.map((item) => (
-            <li key={item._id}>
-              <Link
-                to={`/product/${item._id}`}
-                onClick={onPick}
-                className="flex items-center gap-3 px-4 py-2.5 hover:bg-brand-50 transition"
-              >
-                <img
-                  src={item.images?.[0]?.url || "/vite.svg"}
-                  alt=""
-                  className="w-10 h-10 rounded-lg object-cover bg-ink-100 shrink-0"
-                  loading="lazy"
-                />
-                <span className="text-sm text-ink-800 line-clamp-1-safe">
-                  {item.name}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-
   return (
     <>
       {/* ============================ desktop top bar ============================ */}
@@ -191,7 +205,11 @@ const Header = ({ activeHeading }) => {
             </button>
 
             {showResults && (
-              <SearchResults onPick={() => setSearchTerm("")} />
+              <SearchResults
+                  results={searchResults}
+                  query={searchTerm.trim()}
+                  onPick={() => setSearchTerm("")}
+                />
             )}
           </form>
 
@@ -364,7 +382,13 @@ const Header = ({ activeHeading }) => {
               <AiOutlineSearch size={18} />
             </button>
 
-            {showResults && <SearchResults onPick={() => setSearchTerm("")} />}
+            {showResults && (
+              <SearchResults
+                results={searchResults}
+                query={searchTerm.trim()}
+                onPick={() => setSearchTerm("")}
+              />
+            )}
           </form>
         </div>
       </div>
