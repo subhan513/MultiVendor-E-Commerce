@@ -1,6 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import styles from "../../../styles/styles";
+import { cx } from "../../ui/index.jsx";
 import { CONDITION_GRADES, LISTING_TYPES } from "../../../static/refurbished";
 
 /**
@@ -74,8 +75,19 @@ const GradingScale = () => (
           a phone — the hairline gaps come from the parent's background showing
           through a 1px grid gap, so the band reads as a single object. */}
       <ul className="mt-9 grid gap-px overflow-hidden rounded-3xl bg-ink-200/70 shadow-card ring-1 ring-ink-200/70 sm:grid-cols-2 xl:grid-cols-5">
-        {CONDITION_GRADES.map((grade) => (
-          <li key={grade.value} className="flex bg-white">
+        {CONDITION_GRADES.map((grade, index) => (
+          <li
+            key={grade.value}
+            className={cx(
+              "flex bg-white",
+              /* In the two-column layout an odd-length scale would leave the
+                 final cell empty, and the grid gap's background would show
+                 through as a grey block. Let the last card span the row. */
+              index === CONDITION_GRADES.length - 1 &&
+                CONDITION_GRADES.length % 2 === 1 &&
+                "sm:col-span-2 xl:col-span-1",
+            )}
+          >
             <Link
               to={`/products?condition=${encodeURIComponent(grade.value)}`}
               className="group flex w-full flex-col gap-3 p-5 transition hover:bg-brand-50/40 md:p-6"

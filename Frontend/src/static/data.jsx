@@ -23,120 +23,22 @@ export const navItems = [
   ];
   
   /* ------------------------------------------------------------------
-   * Trust strip shown above the category grid.
+   * Category taxonomy, in two groups.
    *
-   * Each claim here maps to a mechanism the application actually
-   * implements, so nothing on the homepage promises something a buyer
-   * cannot then verify in the product, seller or order flows:
-   *   1. condition grading is mandatory on every listing
-   *      (see `src/static/refurbished.js` for the published scale)
-   *   2. seller shops are approved by an admin before they can list
-   *   3. sellers commit to a warranty term per listing
-   *   4. checkout is card-processed and orders carry a refund request flow
+   *   `Refurbished devices` — the flagship catalogue. A listing in one of
+   *   these may be graded against the published condition scale in
+   *   `src/static/refurbished.js`.
+   *   `General`             — everything else sellers stock. Brand-new
+   *   goods have no wear to disclose, so no grade applies.
    *
-   * Shape is fixed by `src/components/Route/Categores/Categories.jsx`:
-   * `{ id, title, Description, icon }`, icon as inline SVG so a tile can
-   * never render as a broken image. Icons use `currentColor` so they
-   * inherit the tint the consuming component sets.
+   * Consumers rely on `group` to split them, and read the order from this
+   * array, so the refurbished group must stay first. Icons are inline SVG
+   * using `currentColor`: the tiles used to hotlink CDN images, which 404'd
+   * and rendered as broken pictures.
+   *
+   * Shape: `{ id, title, group, subTitle, icon }`.
    * ---------------------------------------------------------------- */
-  export const brandingData = [
-    {
-      id: 1,
-      title: "Every device graded",
-      Description: "Checked against one published five-grade scale",
-      icon: (
-        <svg
-          width="32"
-          height="32"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path d="M9 3.5H7.5A1.5 1.5 0 0 0 6 5v15a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 18 20V5a1.5 1.5 0 0 0-1.5-1.5H15" />
-          <path d="M9 4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V6H9V4.5Z" />
-          <path d="m9.5 13 1.8 1.8 3.4-3.6" />
-        </svg>
-      ),
-    },
-    {
-      id: 2,
-      title: "Verified refurbishers",
-      Description: "Every shop is approved before it can list",
-      icon: (
-        <svg
-          width="32"
-          height="32"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path d="M12 2.5l7.5 2.7v6c0 4.6-3.1 8.5-7.5 10.3-4.4-1.8-7.5-5.7-7.5-10.3v-6L12 2.5Z" />
-          <path d="m8.8 11.8 2.2 2.2 4.2-4.4" />
-        </svg>
-      ),
-    },
-    {
-      id: 3,
-      title: "Warranty-backed listings",
-      Description: "Sellers state a warranty term on each device",
-      icon: (
-        <svg
-          width="32"
-          height="32"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <circle cx="12" cy="9.5" r="6" />
-          <path d="M12 6.5v3l1.9 1.2" />
-          <path d="m8.4 14.8-1.3 6 4.9-2.3 4.9 2.3-1.3-6" />
-        </svg>
-      ),
-    },
-    {
-      id: 4,
-      title: "Protected checkout",
-      Description: "Card payments with a refund request on every order",
-      icon: (
-        <svg
-          width="32"
-          height="32"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <rect x="2.5" y="5.5" width="19" height="13" rx="2" />
-          <path d="M2.5 10h19" />
-          <path d="M6 14.5h4" />
-        </svg>
-      ),
-    },
-  ];
-  
-  /* ------------------------------------------------------------------
-   * Category taxonomy.
-   *
-   * The marketplace sells refurbished consumer electronics, so the
-   * departments are device classes rather than generic retail aisles.
-   * Icons are inline SVG: no network request, so a tile can never render
-   * as a broken image the way the old hotlinked CDN pictures could.
-   * ---------------------------------------------------------------- */
+
   export const categoriesData = [
     {
       id: 1,

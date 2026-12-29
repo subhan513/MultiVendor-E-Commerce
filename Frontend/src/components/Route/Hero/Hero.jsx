@@ -116,7 +116,7 @@ const Hero = () => {
 
             <h1
               id="hero-title"
-              className="mt-6 max-w-[18ch] text-[2.5rem] font-semibold leading-[1.06] tracking-tight text-white sm:text-5xl md:text-6xl lg:text-[4.25rem]"
+              className="mt-6 max-w-[18ch] text-[2.5rem] font-semibold leading-[1.06] tracking-tight text-white sm:text-5xl md:text-6xl lg:text-[3.75rem] xl:text-[4rem]"
             >
               Buy used tech
               <br />

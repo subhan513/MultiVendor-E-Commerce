@@ -43,7 +43,7 @@ const Events = () => {
     <section className="bg-ink-50" aria-label="Running offers">
       <div className={`${styles.section} py-14 md:py-20`}>
         <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-600">
-          Running offers
+          Limited time
         </p>
         <SectionHeading
           title="Live right now"
