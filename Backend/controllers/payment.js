@@ -3,7 +3,7 @@ const router = express.Router();
 const catchAsyncErrors = require("../middleware/catchAsyncErrors");
 const ErrorHandler = require("../utils/ErrorHandler");
 const { isAuthenticated } = require("../middleware/auth");
-const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
+const Stripe = require("stripe");
 
 /**
  * NOTE ON CURRENCY
@@ -15,6 +15,34 @@ const stripe = require("stripe")(process.env.STRIPE_SECRET_KEY);
  * but make the two agree.
  */
 const PAYMENT_CURRENCY = process.env.PAYMENT_CURRENCY || "PKR";
+
+/**
+ * Stripe is constructed on first use, not at module load.
+ *
+ * `require("stripe")(key)` throws immediately when the key is absent, and this
+ * module is required by app.js at startup — so one missing environment
+ * variable took down the whole API. Every route, not just checkout: the
+ * process died before Express had finished wiring itself up, and the platform
+ * reported it as a cold-start crash with nothing pointing at Stripe.
+ *
+ * Deferring it means a missing key costs exactly what it should: checkout
+ * returns a clear 500 and says what is missing, while browsing, sign-in,
+ * orders and the seller dashboard keep working.
+ */
+let client = null;
+
+const stripeClient = () => {
+  if (client) return client;
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) {
+    throw new ErrorHandler(
+      "Card payments are not configured on this server. Set STRIPE_SECRET_KEY.",
+      500,
+    );
+  }
+  client = Stripe(key);
+  return client;
+};
 
 router.post(
   "/process",
@@ -32,7 +60,7 @@ router.post(
       );
     }
 
-    const myPayment = await stripe.paymentIntents.create({
+    const myPayment = await stripeClient().paymentIntents.create({
       amount,
       currency: PAYMENT_CURRENCY,
       metadata: {
