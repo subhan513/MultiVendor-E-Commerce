@@ -39,6 +39,7 @@ import {
   formatPrice,
   onImageError,
   productImage,
+  catalogueProducts,
   productImages,
   safeRating,
   safeSold,
@@ -75,7 +76,7 @@ const ProductDetails = ({ data }) => {
   );
 
   const shopStats = useMemo(() => {
-    const list = Array.isArray(products) ? products : [];
+    const list = catalogueProducts(products);
     const reviews = list.flatMap((product) =>
       Array.isArray(product?.reviews) ? product.reviews : [],
     );
@@ -692,7 +693,8 @@ const ConditionReport = ({ data }) => {
           )}
 
           <p className="rounded-xl bg-brand-50/70 p-3.5 text-xs leading-relaxed text-ink-600">
-            Stores are reviewed and approved by our team before they can list,
+            An administrator reviews each store while it trades, and a payout
+            is only released once that review has passed,
             and the grade above is the standard this order is measured against.
             If the device arrives in worse condition than stated, you can
             request a refund from your order page.

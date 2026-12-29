@@ -6,7 +6,10 @@ import Footer from "../components/Layout/Footer";
 import styles from "../styles/styles";
 import ProductGrid from "../components/Route/ProductGrid.jsx";
 import ProductFilters from "../components/Route/ProductFilters.jsx";
-import { applyProductFilters } from "../components/Route/storefront";
+import {
+  applyProductFilters,
+  catalogueProducts,
+} from "../components/Route/storefront";
 import { Button } from "../components/ui/index.jsx";
 
 const ProductsPage = () => {
@@ -60,7 +63,9 @@ const ProductsPage = () => {
     syncParam("type", value);
   };
 
-  const total = Array.isArray(allProducts) ? allProducts.length : 0;
+  // The denominator is the catalogue, not the raw collection: with no
+  // filter applied the two numbers have to agree.
+  const total = catalogueProducts(allProducts).length;
   const products = useMemo(
     () =>
       applyProductFilters(allProducts, {

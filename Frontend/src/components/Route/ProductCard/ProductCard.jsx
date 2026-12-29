@@ -237,7 +237,7 @@ const ProductCard = ({ data, isEvent }) => {
           <div className="mt-2 flex items-center gap-1.5">
             <Ratings rating={rating} size={15} />
             <span className="text-[12px] text-ink-500">
-              {rating ? rating.toFixed(1) : "New"}
+              {rating ? rating.toFixed(1) : "No ratings"}
               {reviewCount > 0 ? ` (${reviewCount})` : ""}
             </span>
           </div>

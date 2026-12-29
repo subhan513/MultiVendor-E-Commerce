@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { useSelector } from "react-redux";
 import styles from "../../styles/styles";
 import EventCard from "./EventCard.jsx";
@@ -39,7 +39,20 @@ const Events = () => {
 
   // Events are products with a date window, so they are held to the same
   // catalogue scope as the rest of the storefront.
-  const events = catalogueProducts(allevents);
+  //
+  // A section headed "Live right now" has to mean it. An offer whose window
+  // has closed still belongs on the events page and in the seller's
+  // dashboard, where its history is the point, but showing it here puts an
+  // expired countdown on the front page and makes the whole section read as
+  // stale. An offer with no end date is not shown either: nothing establishes
+  // that it is running.
+  const events = useMemo(() => {
+    const now = Date.now();
+    return catalogueProducts(allevents).filter((event) => {
+      const ends = new Date(event?.endDate ?? event?.Finish_Date ?? "").getTime();
+      return Number.isFinite(ends) && ends > now;
+    });
+  }, [allevents]);
   const isLoading = eventLoading !== false;
 
   return (

@@ -4,6 +4,7 @@ import { useSelector } from "react-redux";
 import { AiOutlineArrowRight } from "react-icons/ai";
 import styles from "../../../styles/styles";
 import { CONDITION_GRADES } from "../../../static/refurbished";
+import { catalogueProducts } from "../storefront";
 import { DeviceShowcase } from "../illustrations/devices.jsx";
 
 /**
@@ -52,7 +53,9 @@ const Hero = () => {
   const { allProducts } = useSelector((state) => state.product);
   const { allevents } = useSelector((state) => state.events);
 
-  const products = Array.isArray(allProducts) ? allProducts : [];
+  // Only what a visitor can actually browse: counting hidden stock
+  // would promise listings that no filter on the site can reach.
+  const products = catalogueProducts(allProducts);
   const events = Array.isArray(allevents) ? allevents : [];
 
   const refurbishedCount = products.filter(

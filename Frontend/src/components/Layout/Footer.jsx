@@ -92,7 +92,7 @@ const Footer = () => {
               aria-hidden="true"
               className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-accent-500 text-base font-bold text-white"
             >
-              R
+              S
             </span>
             Shopo
           </Link>
