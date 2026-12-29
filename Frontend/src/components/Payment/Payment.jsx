@@ -22,11 +22,11 @@ import { clearCart } from "../../redux/actions/cart";
 import { getApiErrorMessage } from "../../utils/apiError";
 import { readJSON, removeKey } from "../../utils/storage";
 import { Badge, Button, Card, EmptyState, Input, cx } from "../ui";
+import { formatMoney } from "../../currency";
 
-const money = (value) => {
-  const n = Number(value);
-  return Number.isFinite(n) ? n.toFixed(2) : "0.00";
-};
+// The amount on the pay button has to be the amount the card is charged, in
+// the currency it is charged in, so it formats through the shared helper.
+const money = formatMoney;
 
 const STRIPE_ELEMENT_OPTIONS = {
   style: {
@@ -488,7 +488,7 @@ const CardPaymentForm = ({
       <Button type="submit" loading={processing} fullWidth size="lg">
         {processing
           ? "Processing payment…"
-          : `Pay $${money(orderData?.totalPrice)}`}
+          : `Pay ${money(orderData?.totalPrice)}`}
       </Button>
       <p className="text-xs text-ink-500 flex items-center gap-1.5">
         <FiLock size={13} aria-hidden="true" />
@@ -520,7 +520,6 @@ const CartData = ({ orderData }) => {
               <p className="text-xs text-ink-500">Qty {item?.qty || 1}</p>
             </div>
             <p className="text-sm font-semibold text-ink-900 shrink-0">
-              $
               {money(
                 (Number(item?.qty) || 0) * (Number(item?.discountPrice) || 0),
               )}
@@ -533,27 +532,27 @@ const CartData = ({ orderData }) => {
         <div className="flex justify-between">
           <dt className="text-ink-500">Subtotal</dt>
           <dd className="font-semibold text-ink-900">
-            ${money(orderData?.subTotalPrice)}
+            {money(orderData?.subTotalPrice)}
           </dd>
         </div>
         <div className="flex justify-between">
           <dt className="text-ink-500">Shipping</dt>
           <dd className="font-semibold text-ink-900">
-            ${money(orderData?.shipping)}
+            {money(orderData?.shipping)}
           </dd>
         </div>
         <div className="flex justify-between">
           <dt className="text-ink-500">Discount</dt>
           <dd className="font-semibold text-emerald-700">
             {Number(orderData?.discountedPrice)
-              ? `−$${money(orderData.discountedPrice)}`
-              : "$0.00"}
+              ? `\u2212${money(orderData.discountedPrice)}`
+              : money(0)}
           </dd>
         </div>
         <div className="flex justify-between border-t border-ink-100 pt-3 mt-1">
           <dt className="text-base font-semibold text-ink-900">Total due</dt>
           <dd className="text-lg font-bold text-ink-900">
-            ${money(orderData?.totalPrice)}
+            {money(orderData?.totalPrice)}
           </dd>
         </div>
       </dl>

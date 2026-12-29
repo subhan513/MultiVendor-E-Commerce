@@ -13,6 +13,7 @@ import {
   LISTING_TYPE_FILTER_OPTIONS,
 } from "../../static/refurbished";
 import { categoriesData } from "../../static/data";
+import { formatMoney } from "../../currency";
 
 export { LISTING_TYPE_FILTER_OPTIONS };
 
@@ -72,15 +73,13 @@ export const catalogueProducts = (products) =>
 
 /* ----------------------------------------------------------- currency */
 
-/** Formats a number as the app's currency ($). Never returns "NaN". */
-export const formatPrice = (value) => {
-  const amount = Number(value);
-  if (!Number.isFinite(amount)) return "$0";
-  return `$${amount.toLocaleString("en-US", {
-    minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
-    maximumFractionDigits: 2,
-  })}`;
-};
+/**
+ * Formats a number as the app's currency. Never returns "NaN".
+ *
+ * Re-exported rather than reimplemented: the symbol has to match what the
+ * server actually charges, and that is decided in one place.
+ */
+export const formatPrice = formatMoney;
 
 /* -------------------------------------------------------------- images */
 

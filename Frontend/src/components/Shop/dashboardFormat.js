@@ -5,19 +5,12 @@
  * without breaking fast refresh.
  */
 
-const currencyFormatter = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-/** Formats any number-ish value as US currency, never throwing on junk. */
-export const formatCurrency = (value) => {
-  const amount = Number(value);
-  if (!Number.isFinite(amount)) return "$0.00";
-  return currencyFormatter.format(amount);
-};
+/**
+ * A seller's earnings screen has to quote the same currency the buyer was
+ * charged on the storefront, so this is the shared formatter and not a
+ * dashboard-local one.
+ */
+export { formatMoney as formatCurrency } from "../../currency";
 
 /** `2026-01-04T…` / Date / undefined -> `Jan 4, 2026` or `—`. */
 export const formatDate = (value) => {

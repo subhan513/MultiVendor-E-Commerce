@@ -8,7 +8,7 @@ import {
   Skeleton,
   EmptyState,
 } from "../ui/index.jsx";
-import { catalogueProducts } from "../Route/storefront";
+import { catalogueProducts, useNow } from "../Route/storefront";
 
 const TimerIcon = () => (
   <svg viewBox="0 0 24 24" width="28" height="28" fill="none" aria-hidden="true">
@@ -46,13 +46,14 @@ const Events = () => {
   // expired countdown on the front page and makes the whole section read as
   // stale. An offer with no end date is not shown either: nothing establishes
   // that it is running.
+  // A minute is close enough: nothing here counts down in seconds.
+  const now = useNow(60_000);
   const events = useMemo(() => {
-    const now = Date.now();
     return catalogueProducts(allevents).filter((event) => {
       const ends = new Date(event?.endDate ?? event?.Finish_Date ?? "").getTime();
       return Number.isFinite(ends) && ends > now;
     });
-  }, [allevents]);
+  }, [allevents, now]);
   const isLoading = eventLoading !== false;
 
   return (

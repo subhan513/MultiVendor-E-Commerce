@@ -22,6 +22,7 @@ import {
 } from "../../redux/actions/user";
 import { getApiErrorMessage } from "../../utils/apiError";
 import { useUserOrders } from "./useUserOrders";
+import { formatMoney } from "../../currency";
 import {
   Badge,
   Button,
@@ -65,11 +66,9 @@ export const statusTone = (status) => {
   return "brand";
 };
 
-export const formatCurrency = (value) => {
-  const n = Number(value);
-  if (!Number.isFinite(n)) return "US$0.00";
-  return `US$${n.toFixed(2)}`;
-};
+// An order total printed in a different currency from the one the card was
+// charged in is the kind of detail a buyer notices after paying.
+export const formatCurrency = formatMoney;
 
 const formatDate = (value) => {
   if (!value) return "—";

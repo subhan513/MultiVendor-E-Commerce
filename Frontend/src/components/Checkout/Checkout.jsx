@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useSelector } from "react-redux";
+import { formatMoney } from "../../currency";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
@@ -17,10 +18,9 @@ import {
   cx,
 } from "../ui";
 
-const money = (value) => {
-  const n = Number(value);
-  return Number.isFinite(n) ? n.toFixed(2) : "0.00";
-};
+// Checkout quotes what the card will be charged, so it formats through the
+// shared helper rather than printing a symbol of its own.
+const money = formatMoney;
 
 const Checkout = () => {
   const { user } = useSelector((state) => state.user);
@@ -492,11 +492,11 @@ const CartData = ({
                 {item?.name || "Item"}
               </p>
               <p className="text-xs text-ink-500">
-                Qty {item?.qty || 1} · ${money(item?.discountPrice)}
+                Qty {item?.qty || 1} · {money(item?.discountPrice)}
               </p>
             </div>
             <p className="text-sm font-semibold text-ink-900 shrink-0">
-              ${money((Number(item?.qty) || 0) * (Number(item?.discountPrice) || 0))}
+              {money((Number(item?.qty) || 0) * (Number(item?.discountPrice) || 0))}
             </p>
           </li>
         ))}
@@ -505,21 +505,21 @@ const CartData = ({
       <dl className="space-y-2 border-t border-ink-100 pt-4 text-sm">
         <div className="flex justify-between">
           <dt className="text-ink-500">Subtotal</dt>
-          <dd className="font-semibold text-ink-900">${money(subTotalPrice)}</dd>
+          <dd className="font-semibold text-ink-900">{money(subTotalPrice)}</dd>
         </div>
         <div className="flex justify-between">
           <dt className="text-ink-500">Shipping</dt>
-          <dd className="font-semibold text-ink-900">${money(shipping)}</dd>
+          <dd className="font-semibold text-ink-900">{money(shipping)}</dd>
         </div>
         <div className="flex justify-between">
           <dt className="text-ink-500">Discount</dt>
           <dd className="font-semibold text-emerald-700">
-            {discountPercentage ? `−$${money(discountPercentage)}` : "$0.00"}
+            {discountPercentage ? `\u2212${money(discountPercentage)}` : money(0)}
           </dd>
         </div>
         <div className="flex justify-between border-t border-ink-100 pt-3 mt-1">
           <dt className="text-base font-semibold text-ink-900">Total</dt>
-          <dd className="text-lg font-bold text-ink-900">${totalPrice}</dd>
+          <dd className="text-lg font-bold text-ink-900">{money(totalPrice)}</dd>
         </div>
       </dl>
 

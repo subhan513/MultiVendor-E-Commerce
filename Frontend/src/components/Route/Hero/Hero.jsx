@@ -4,7 +4,7 @@ import { useSelector } from "react-redux";
 import { AiOutlineArrowRight } from "react-icons/ai";
 import styles from "../../../styles/styles";
 import { CONDITION_GRADES } from "../../../static/refurbished";
-import { catalogueProducts } from "../storefront";
+import { catalogueProducts, useNow } from "../storefront";
 import { DeviceShowcase } from "../illustrations/devices.jsx";
 
 /**
@@ -59,9 +59,10 @@ const Hero = () => {
   // "Running offers" has to mean offers that are running. An event whose
   // window has closed is history, and counting it here would put a number on
   // the hero that the offers section itself refuses to show.
+  const now = useNow(60_000);
   const events = (Array.isArray(allevents) ? allevents : []).filter((event) => {
     const ends = new Date(event?.endDate ?? event?.Finish_Date ?? "").getTime();
-    return Number.isFinite(ends) && ends > Date.now();
+    return Number.isFinite(ends) && ends > now;
   });
 
   const refurbishedCount = products.filter(
