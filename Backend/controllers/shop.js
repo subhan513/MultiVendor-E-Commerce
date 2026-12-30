@@ -133,6 +133,73 @@ router.get(
   })
 );
 
+// ================= UPDATE SHOP DETAILS =================
+// The shop settings form has been posting here since it was written, but
+// nothing served the path: the only other PUT on a shop replaces the avatar
+// and rejects a request with no file. So saving a shop's name, address or
+// description answered 404, and the seller saw "Route not found" with no way
+// to correct their own listing details.
+//
+// Only the fields the form owns are writable. Email is not among them: it is
+// the login identity and was confirmed by an activation link, so changing it
+// here would hand over an account without re-verifying the new address.
+// Neither are role, balance or verification status, which belong to the
+// platform rather than the seller.
+router.put(
+  "/update-seller-info",
+  isSellerAuthenticated,
+  catchAsyncErrors(async (req, res, next) => {
+    const shop = await Shop.findById(req.seller._id);
+
+    if (!shop) {
+      return next(new ErrorHandler("Shop not found", 404));
+    }
+
+    const text = (value) => (typeof value === "string" ? value.trim() : "");
+
+    const name = text(req.body.name);
+    const address = text(req.body.address);
+    const zipCode = text(req.body.zipCode);
+    const phoneNumber = text(req.body.phoneNumber);
+    const description = text(req.body.description);
+
+    // The schema marks these required, and Mongoose would otherwise reject
+    // the save with a message written for a developer, not a shopkeeper.
+    const missing = Object.entries({
+      "shop name": name,
+      address,
+      "zip code": zipCode,
+      "phone number": phoneNumber,
+    })
+      .filter(([, value]) => !value)
+      .map(([label]) => label);
+
+    if (missing.length) {
+      return next(
+        new ErrorHandler(`Please provide your ${missing.join(", ")}.`, 400),
+      );
+    }
+
+    shop.name = name;
+    shop.address = address;
+    shop.zipCode = zipCode;
+    shop.phoneNumber = phoneNumber;
+    shop.description = description;
+
+    await shop.save();
+
+    // The seller is reading their own record here, so the full document is
+    // theirs to see. `seller` is the key the dashboard reads; `shop` is kept
+    // beside it because the avatar route already answers with both.
+    res.status(200).json({
+      success: true,
+      message: "Shop details saved",
+      seller: shop,
+      shop,
+    });
+  }),
+);
+
 router.put(
   "/update-shop-profile",
   isSellerAuthenticated,
