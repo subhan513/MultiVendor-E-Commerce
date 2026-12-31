@@ -48,7 +48,7 @@ const CapabilityIcon = ({ children }) => (
 const SELLER_CAPABILITIES = [
   {
     title: "List graded stock",
-    body: `Publish a refurbished device against one of the ${CONDITION_GRADES.length} published grades, with its warranty term and battery health, or list brand-new goods as new.`,
+    body: `Publish a used device against one of the ${CONDITION_GRADES.length} published grades, with its warranty term and battery health, or list brand-new goods as new.`,
     icon: (
       <CapabilityIcon>
         <path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5v-9Z" />
@@ -116,7 +116,7 @@ const Sponsord = () => (
           </h2>
           <p className="mt-4 max-w-md text-sm leading-relaxed text-white/65 md:text-[15px]">
             Register a shop, list what you have and manage it yourself. You can
-            list refurbished devices against the published grading scale or
+            list used devices against the published grading scale or
             brand-new goods, and a buyer sees which one they are getting before
             they pay.
           </p>

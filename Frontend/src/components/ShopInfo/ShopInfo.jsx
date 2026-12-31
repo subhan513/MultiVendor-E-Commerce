@@ -157,7 +157,7 @@ const ShopInfo = ({ isOwner }) => {
         />
         <Stat label="Joined on" value={formatDate(data?.createdAt)} />
         <Stat
-          label="Refurbisher status"
+          label="Seller status"
           value={
             data?.verifiedAt
               ? `${verification.short} · ${formatDate(data.verifiedAt)}`

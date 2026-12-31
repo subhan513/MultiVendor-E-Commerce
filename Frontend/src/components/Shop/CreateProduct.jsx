@@ -301,7 +301,7 @@ const CreateProduct = () => {
     <form onSubmit={handleSubmit} className="space-y-5 max-w-3xl" noValidate>
       <FormSection
         title="Listing type"
-        description="This is the first thing to get right: it decides what the rest of the form asks you for. Refurbished stock is graded against the published condition scale; brand-new stock has no wear to disclose."
+        description="This is the first thing to get right: it decides what the rest of the form asks you for. Used stock is graded against the published condition scale; brand-new stock has no wear to disclose."
       >
         <fieldset>
           <legend className="block text-sm font-medium text-ink-700 mb-1.5">
@@ -527,7 +527,7 @@ const CreateProduct = () => {
 
       <FormSection
         title="Warranty & traceability"
-        description="These apply to refurbished and brand-new stock alike, so they are asked for either way."
+        description="These apply to used and brand-new stock alike, so they are asked for either way."
       >
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Select

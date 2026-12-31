@@ -66,7 +66,7 @@ const FAQS = [
       <>
         <p className="text-sm leading-relaxed text-ink-600">
           Yes, and the listing shows you exactly which tests were run. Every
-          refurbished listing carries a functional test checklist drawn from a
+          used listing carries a functional test checklist drawn from a
           fixed list for that kind of device — a phone is asked about its
           cameras, SIM, biometrics and whether the display is original; a
           console about its disc drive, ports and video output; a camera about
@@ -117,7 +117,7 @@ const FAQS = [
     answer: (
       <div className="space-y-3">
         <p className="text-sm leading-relaxed text-ink-600">
-          The warranty is given by the refurbisher who sold the device, not by
+          The warranty is given by the seller who sold the device, not by
           ReCell. Sellers commit to a term when they create the listing and it
           is shown on the product page, so you know the cover before you buy.
           The available terms are:
@@ -148,7 +148,7 @@ const FAQS = [
     answer: (
       <p className="text-sm leading-relaxed text-ink-600">
         Anyone can apply to sell through{" "}
-        <span className="font-medium text-ink-800">Apply as a refurbisher</span>
+        <span className="font-medium text-ink-800">Start selling</span>
         , but an application is not a shop. The seller confirms their email from
         an activation link, and an administrator reviews the shop — its
         details, its address and its listings — from the admin console before
@@ -198,7 +198,7 @@ const FAQS = [
   },
   {
     id: "selling",
-    question: "I refurbish devices. How do I start listing?",
+    question: "I sell used devices. How do I start listing?",
     answer: (
       <p className="text-sm leading-relaxed text-ink-600">
         Apply from{" "}
@@ -206,7 +206,7 @@ const FAQS = [
           to="/shop-create"
           className="font-semibold text-brand-600 transition hover:text-brand-700 hover:underline"
         >
-          Apply as a refurbisher
+          Start selling
         </Link>
         , activate your email, and add your first device from the seller
         dashboard. Grading is mandatory on the listing form: you pick a
@@ -240,7 +240,7 @@ const Faq = () => {
           Frequently asked questions
         </h1>
         <p className="mt-2 text-sm text-ink-500">
-          Condition grades, warranties, refunds and how we vet refurbishers.
+          Condition grades, warranties, refunds and how we vet sellers.
         </p>
       </header>
 

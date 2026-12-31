@@ -70,7 +70,7 @@ const ProductFilters = ({
             type="search"
             value={search}
             onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Search refurbished phones, laptops, consoles…"
+            placeholder="Search used phones, laptops, consoles…"
             className="h-11 w-full rounded-xl border border-ink-200 bg-white pl-10 pr-3 text-sm text-ink-800 placeholder-ink-400 shadow-soft transition focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/15"
           />
         </div>
@@ -102,7 +102,7 @@ const ProductFilters = ({
       {onListingTypeChange && (
         <div>
           <label htmlFor="product-listing-type" className="sr-only">
-            Filter by new or refurbished
+            Filter by new or used
           </label>
           <select
             id="product-listing-type"

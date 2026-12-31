@@ -79,7 +79,7 @@ const Hero = () => {
      database honestly reads as zero rather than as a marketing figure. */
   const stats = [
     { label: "Listings live", value: products.length },
-    { label: "Refurbished", value: refurbishedCount },
+    { label: "Used", value: refurbishedCount },
     { label: "Active stores", value: shopCount },
     { label: "Running offers", value: events.length },
   ];
@@ -122,7 +122,7 @@ const Hero = () => {
                 aria-hidden="true"
                 className="h-1.5 w-1.5 rounded-full bg-emerald-400"
               />
-              Certified refurbished electronics
+              Certified used electronics
             </span>
 
             <h1
@@ -138,7 +138,7 @@ const Hero = () => {
 
             <p className="mt-5 max-w-md text-[15px] leading-relaxed text-white/70 md:text-lg">
               Phones, laptops, consoles and cameras — graded, warranted, and
-              sold by refurbishers we have approved.
+              sold by sellers we have approved.
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
@@ -146,7 +146,7 @@ const Hero = () => {
                 to="/products"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 text-[15px] font-semibold text-ink-900 shadow-lift transition hover:bg-brand-50 active:scale-[0.98]"
               >
-                Shop refurbished devices
+                Shop used devices
                 <AiOutlineArrowRight aria-hidden="true" />
               </Link>
               <Link

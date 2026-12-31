@@ -284,7 +284,7 @@ const PANELS = {
     points: [
       "Five published condition grades, the same for every seller",
       "Battery health and included accessories stated up front",
-      "Message a refurbisher before you buy, track the order after",
+      "Message a seller before you buy, track the order after",
     ],
     stats: [
       ["5", "Condition grades"],

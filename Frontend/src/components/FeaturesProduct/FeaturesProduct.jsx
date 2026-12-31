@@ -48,7 +48,7 @@ const FeaturesProduct = () => {
           products={featured}
           loading={loading}
           emptyTitle="Nothing listed yet"
-          emptyDescription="No shop has published a listing so far. If you have stock to sell — refurbished devices or brand-new goods — this is where it would appear."
+          emptyDescription="No shop has published a listing so far. If you have stock to sell — used devices or brand-new goods — this is where it would appear."
           emptyAction={
             <Button to="/shop-create" variant="primary">
               Open a store on ReCell

@@ -57,7 +57,7 @@ const LedgeIcon = ({ children }) => (
 
 const TRUST_LEDGE = [
   {
-    title: "Graded refurbished stock",
+    title: "Graded used stock",
     body: `Pre-owned devices are graded against one published ${CONDITION_GRADES.length}-grade scale, not the seller's own wording.`,
     icon: (
       <LedgeIcon>
@@ -99,7 +99,7 @@ const TRUST_LEDGE = [
   },
 ];
 
-const REFURBISHED_GROUP = "Refurbished devices";
+const REFURBISHED_GROUP = "Used devices";
 
 const Categories = () => {
   const all = Array.isArray(categoriesData) ? categoriesData.filter(Boolean) : [];
@@ -141,8 +141,8 @@ const Categories = () => {
             title={<span id="categories-heading">Shop by category</span>}
             subtitle={
               general.length > 0
-                ? `${refurbished.length} refurbished device departments, plus ${general.length} general categories from the same approved shops.`
-                : `${refurbished.length} refurbished device departments.`
+                ? `${refurbished.length} used device departments, plus ${general.length} general categories from the same approved shops.`
+                : `${refurbished.length} used device departments.`
             }
             action={
               <Link

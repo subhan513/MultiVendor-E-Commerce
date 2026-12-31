@@ -52,7 +52,7 @@ const Footer = () => {
               New stock and price drops, before they sell out
             </h2>
             <p className="mt-2 text-sm text-white/70">
-              Refurbished stock arrives one unit at a time. One email a week,
+              Used stock arrives one unit at a time. One email a week,
               and you can unsubscribe whenever you like.
             </p>
           </div>
@@ -87,8 +87,8 @@ const Footer = () => {
         <div>
           <BrandLockup tone="dark" size="md" />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-ink-400">
-            A marketplace for refurbished consumer electronics. Every device is
-            graded against one published scale, sold by a refurbisher we have
+            A marketplace for used consumer electronics. Every device is
+            graded against one published scale, sold by a seller we have
             approved, and backed by the warranty term stated on the listing.
           </p>
           <ul className="mt-5 flex items-center gap-2">

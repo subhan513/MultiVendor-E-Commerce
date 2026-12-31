@@ -158,7 +158,7 @@ export const VERIFICATION_STATES = {
     label: "Verified Seller",
     short: "Verified",
     description:
-      "This shop has been reviewed and approved by our team before being allowed to carry the badge. Refurbishers are additionally checked against our grading standards.",
+      "This shop has been reviewed and approved by our team before being allowed to carry the badge. Sellers of used stock are additionally checked against our grading standards.",
     badgeClass: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
     dotClass: "bg-emerald-500",
   },
@@ -174,7 +174,7 @@ export const VERIFICATION_STATES = {
     label: "Not verified",
     short: "Not verified",
     description:
-      "This shop did not meet our refurbisher standards at its last review.",
+      "This shop did not meet our seller standards at its last review.",
     badgeClass: "bg-rose-50 text-rose-700 ring-rose-600/20",
     dotClass: "bg-rose-500",
   },
@@ -200,10 +200,10 @@ export const isVerifiedRefurbisher = (status) => status === "verified";
 export const LISTING_TYPES = {
   refurbished: {
     value: "refurbished",
-    label: "Refurbished",
-    short: "Refurbished",
+    label: "Used",
+    short: "Used",
     description:
-      "Pre-owned and professionally restored. Graded against the published condition scale, with the wear disclosed in writing.",
+      "Used, inspected and restored. Graded against the published condition scale, with the wear disclosed in writing.",
     badgeClass: "bg-brand-50 text-brand-700 ring-brand-600/20",
     dotClass: "bg-brand-600",
     requiresGrading: true,
@@ -235,8 +235,8 @@ export const LISTING_TYPE_OPTIONS = [
 
 /** Listing-type options for the storefront toolbar, with an "any". */
 export const LISTING_TYPE_FILTER_OPTIONS = [
-  { value: "", label: "New and refurbished" },
-  { value: "refurbished", label: "Refurbished only" },
+  { value: "", label: "New and used" },
+  { value: "refurbished", label: "Used only" },
   { value: "new", label: "Brand new only" },
 ];
 

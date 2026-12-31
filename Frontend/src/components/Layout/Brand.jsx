@@ -84,7 +84,7 @@ export const BrandLockup = ({
           <span
             className={`mt-1 font-semibold uppercase tracking-[0.16em] ${sizes.line} ${line}`}
           >
-            Certified refurbished
+            Certified used
           </span>
         )}
       </span>

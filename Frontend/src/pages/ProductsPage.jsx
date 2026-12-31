@@ -101,8 +101,8 @@ const ProductsPage = () => {
             {category || "All products"}
           </h1>
           <p className="mt-1 text-sm text-ink-500">
-            New and refurbished stock from every seller. Refurbished listings
-            are graded against our published condition scale.
+            New and used stock from every seller. Used listings are graded
+            against our published condition scale.
           </p>
         </header>
 

@@ -42,7 +42,7 @@ export const navItems = [
     {
       id: 1,
       title: "Smartphones",
-      group: "Refurbished devices",
+      group: "Used devices",
       subTitle: "Graded, battery-tested handsets",
       icon: (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -54,7 +54,7 @@ export const navItems = [
     {
       id: 2,
       title: "Laptops",
-      group: "Refurbished devices",
+      group: "Used devices",
       subTitle: "Business and consumer notebooks",
       icon: (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -66,7 +66,7 @@ export const navItems = [
     {
       id: 3,
       title: "Tablets",
-      group: "Refurbished devices",
+      group: "Used devices",
       subTitle: "Tablets and e-readers",
       icon: (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -78,7 +78,7 @@ export const navItems = [
     {
       id: 4,
       title: "Desktops & Monitors",
-      group: "Refurbished devices",
+      group: "Used devices",
       subTitle: "Towers, all-in-ones, displays",
       icon: (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -90,7 +90,7 @@ export const navItems = [
     {
       id: 5,
       title: "Gaming Consoles",
-      group: "Refurbished devices",
+      group: "Used devices",
       subTitle: "Consoles, controllers, handhelds",
       icon: (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -102,7 +102,7 @@ export const navItems = [
     {
       id: 6,
       title: "Cameras",
-      group: "Refurbished devices",
+      group: "Used devices",
       subTitle: "Mirrorless, DSLR and lenses",
       icon: (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -114,7 +114,7 @@ export const navItems = [
     {
       id: 7,
       title: "Audio & Headphones",
-      group: "Refurbished devices",
+      group: "Used devices",
       subTitle: "Headphones, earbuds, speakers",
       icon: (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -127,7 +127,7 @@ export const navItems = [
     {
       id: 8,
       title: "Wearables",
-      group: "Refurbished devices",
+      group: "Used devices",
       subTitle: "Smartwatches and fitness bands",
       icon: (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -139,7 +139,7 @@ export const navItems = [
     {
       id: 9,
       title: "Parts & Accessories",
-      group: "Refurbished devices",
+      group: "Used devices",
       subTitle: "Batteries, chargers, spares",
       icon: (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -166,7 +166,7 @@ export const navItems = [
    * `src/App.jsx` — nothing here points at a route that does not exist. */
   export const footerProductLinks = [
     {
-      name: "All refurbished devices",
+      name: "All used devices",
       link: "/products",
     },
     {
@@ -185,11 +185,11 @@ export const navItems = [
 
   export const footercompanyLinks = [
     {
-      name: "Apply as a refurbisher",
+      name: "Start selling",
       link: "/shop-create",
     },
     {
-      name: "Refurbisher sign in",
+      name: "Seller sign in",
       link: "/shop-login",
     },
     {

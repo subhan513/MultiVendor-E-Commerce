@@ -457,7 +457,7 @@ const ConditionReport = ({ data }) => {
       </h2>
       <p className="mt-1 text-sm text-ink-500">
         {isRefurbished
-          ? "Every refurbished listing is graded against the same published scale, so two listings can be compared on more than price."
+          ? "Every used listing is graded against the same published scale, so two listings can be compared on more than price."
           : "This is brand-new stock, so there is no wear to grade. The seller's warranty and what ships in the box are below."}
       </p>
 

@@ -101,7 +101,7 @@ const AllSellers = () => {
     },
     {
       field: "verificationStatus",
-      headerName: "Refurbisher status",
+      headerName: "Seller status",
       minWidth: 170,
       flex: 0.8,
       renderCell: (params) => {
@@ -144,7 +144,7 @@ const AllSellers = () => {
           </IconAction>
           {params.row.verificationStatus !== "verified" && (
             <IconAction
-              label={`Verify ${params.row.name || "shop"} as a refurbisher`}
+              label={`Verify ${params.row.name || "shop"} as a seller`}
               tone="success"
               disabled={verifyingId === params.id}
               onClick={() =>
